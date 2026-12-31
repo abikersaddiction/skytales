@@ -15,10 +15,10 @@
     "height": 1080,
     "horizonY": 0.4537,
     "safeZone": {
-      "x": 255,
-      "y": 40,
-      "width": 830,
-      "height": 1040
+      "x": 265,
+      "y": 0,
+      "width": 780,
+      "height": 1080
     }
   },
   "palette": {

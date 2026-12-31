@@ -40,6 +40,10 @@ const effectiveViewBox = computed(() => {
   return `0 0 ${vp.width} ${vp.height}`;
 });
 
+const effectivePreserveAspectRatio = computed(() =>
+  isMobilePortrait.value ? 'xMidYMid meet' : 'xMidYMid slice'
+);
+
 // Merge backdrop and activity layers, allowing activity foreground-frame to override backdrop foreground-frame.
 const composedLayers = computed(() => {
   if (!props.backdrop) return [];
@@ -128,7 +132,7 @@ function syncDynamicSvgElements() {
   const eyeScaleMap: Record<string, number> = {
     sleepy: 0.38,
     calm: 0.82,
-    excited: 1.12,
+    excited: 1.04,
     surprised: 0.92,
     happy: 1.0
   };
@@ -187,10 +191,10 @@ function syncDynamicSvgElements() {
     }
   }
 
-  // Enforce mobile safeZone viewBox on dynamically injected SVG elements
+  // Enforce mobile safeZone viewBox and aspect-ratio fit on dynamically injected SVG elements
   stage.querySelectorAll<SVGSVGElement>('.injected-layer-svg svg').forEach((svg) => {
     svg.setAttribute('viewBox', effectiveViewBox.value);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('preserveAspectRatio', effectivePreserveAspectRatio.value);
   });
 }
 
@@ -215,7 +219,7 @@ function scheduleBlink() {
 }
 
 watch(
-  [lighting, composedLayers, effectiveViewBox],
+  [lighting, composedLayers, effectiveViewBox, effectivePreserveAspectRatio],
   () => {
     requestAnimationFrame(syncDynamicSvgElements);
   },
@@ -272,14 +276,14 @@ onBeforeUnmount(() => {
   <div
     ref="stageRef"
     class="scene-stage"
-    :class="{ 'reduced-motion': reducedMotion }"
+    :class="{ 'reduced-motion': reducedMotion, 'is-mobile-portrait': isMobilePortrait }"
     :style="lighting?.cssVars"
     @pointermove="handlePointerMove"
     @pointerleave="handlePointerLeave"
   >
     <!-- Layer 0: Procedural Skybox -->
     <div class="scene-layer" :style="{ zIndex: 0, ...layerTransformStyle(0.04) }">
-      <svg class="stage-svg" :viewBox="effectiveViewBox" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <svg class="stage-svg" :viewBox="effectiveViewBox" :preserveAspectRatio="effectivePreserveAspectRatio" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="st-skyGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" :stop-color="lighting?.skyStops[0] ?? '#2B425E'" />
@@ -337,15 +341,16 @@ onBeforeUnmount(() => {
         </g>
 
         <g :transform="`translate(${(lighting?.celestialX ?? 1418).toFixed(1)}, ${(lighting?.celestialY ?? 424).toFixed(1)})`">
-          <circle cx="0" cy="0" r="260" fill="url(#st-sunHalo)" :opacity="lighting?.isNight ? 0.42 : 1" />
-          <circle
-            cx="0"
-            cy="0"
-            r="68"
-            :fill="lighting?.sunColor ?? '#FFF7CE'"
-            :mask="lighting?.isNight ? 'url(#st-moonMask)' : undefined"
-            filter="url(#st-celestialBloom)"
-          />
+          <circle cx="0" cy="0" r="260" fill="url(#st-sunHalo)" :opacity="lighting?.isNight ? 0.36 : 1" />
+          <g filter="url(#st-celestialBloom)">
+            <circle
+              cx="0"
+              cy="0"
+              r="68"
+              :fill="lighting?.sunColor ?? '#FFF7CE'"
+              :mask="lighting?.isNight ? 'url(#st-moonMask)' : undefined"
+            />
+          </g>
         </g>
 
         <g :opacity="lighting?.cloudOpacity ?? 0.85" style="transition: opacity 0.4s ease;">
@@ -384,7 +389,7 @@ onBeforeUnmount(() => {
       <svg
         class="stage-svg"
         :viewBox="effectiveViewBox"
-        preserveAspectRatio="xMidYMid slice"
+        :preserveAspectRatio="effectivePreserveAspectRatio"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs v-if="windowCutoutPoints">
@@ -436,6 +441,15 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: #1B2736;
   user-select: none;
+}
+
+.scene-stage.is-mobile-portrait {
+  background: linear-gradient(
+    180deg,
+    var(--sky-top, #1B2736) 0%,
+    var(--shadow, #1B2736) 52%,
+    var(--outline-color, #111A28) 100%
+  );
 }
 
 .scene-layer {
