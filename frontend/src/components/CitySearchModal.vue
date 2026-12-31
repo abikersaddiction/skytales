@@ -70,6 +70,8 @@ function pick(city: LocationEntry) {
       </div>
 
       <input
+        id="city-search-input"
+        name="cityQuery"
         v-model="query"
         type="search"
         class="search-input"
