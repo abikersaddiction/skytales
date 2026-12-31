@@ -1,0 +1,25 @@
+[Unit]
+Description=Skytales ASP.NET Core API (.NET 11 self-contained linux-arm)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=skytales
+Group=skytales
+WorkingDirectory=/opt/skytales
+ExecStart=/opt/skytales/Skytales.Api
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+Environment="ConnectionStrings__Default=Data Source=/var/lib/skytales/skytales.db"
+Environment=Scenes__Path=/opt/skytales/scenes
+Restart=on-failure
+RestartSec=5
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/skytales
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
