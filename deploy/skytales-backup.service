@@ -1,0 +1,9 @@
+[Unit]
+Description=Skytales SQLite online backup
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/skytales-backup.sh
+Nice=10
+IOSchedulingClass=idle
