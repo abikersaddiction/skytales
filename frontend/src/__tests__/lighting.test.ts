@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { computeLighting, lerpHex } from '../engine/lighting';
+import type { BackdropDefinition } from '../types';
+
+const sampleBackdrop: BackdropDefinition = {
+  schemaVersion: '2.1',
+  id: 'city-rooftops',
+  name: 'City Rooftops',
+  viewport: { width: 1920, height: 1080, horizonY: 0.45, safeZone: { x: 305, y: 0, width: 607, height: 1080 } },
+  palette: {
+    base: {
+      skyTop: '#2C435E',
+      skyBottom: '#F7BA63',
+      sunMoon: '#FFF1B5',
+      bgFar: '#E5A96A',
+      bgMid: '#B57852',
+      bgNear: '#7C5343',
+      ground: '#C4834B',
+      foliage: '#6F8E54',
+      accent: '#E39A4A',
+      shadow: '#263242',
+      outline: '#1D2939',
+      lightEmissive: '#FFD573',
+      byteShell: '#F4E8D1',
+      byteLed: '#FFD15C'
+    }
+  },
+  skybox: { mode: 'procedural', cloudStyle: 'soft' },
+  layers: []
+};
+
+describe('lighting', () => {
+  it('interpolates hex colors linearly', () => {
+    expect(lerpHex('#000000', '#FFFFFF', 0.5)).toBe('#808080');
+  });
+
+  it('uses warm golden LEDs at dusk and sky-cyan in rain', () => {
+    const dusk = computeLighting(
+      sampleBackdrop,
+      null,
+      { temperatureC: 14, condition: 'partly-cloudy', precipitationIntensity: 0, cloudCover: 0.3, windSpeedMs: 3, windDirection: 1, timeOfDay: 18.5, season: 'autumn' },
+      5
+    );
+    const rain = computeLighting(
+      sampleBackdrop,
+      null,
+      { temperatureC: 9, condition: 'rain', precipitationIntensity: 0.7, cloudCover: 0.9, windSpeedMs: 8, windDirection: -1, timeOfDay: 14, season: 'autumn' },
+      25
+    );
+    expect(dusk.cssVars['--byte-led']).toBe('#FFD15C');
+    expect(rain.cssVars['--byte-led']).toBe('#5CC8FF');
+    expect(dusk.lightsOpacity).toBeGreaterThan(0.9);
+  });
+
+  it('enables stars and sleepy expression at night', () => {
+    const night = computeLighting(
+      sampleBackdrop,
+      null,
+      { temperatureC: 4, condition: 'clear', precipitationIntensity: 0, cloudCover: 0.1, windSpeedMs: 1, windDirection: 0, timeOfDay: 23, season: 'spring' },
+      -30
+    );
+    expect(night.isNight).toBe(true);
+    expect(night.starsOpacity).toBeGreaterThan(0.9);
+    expect(night.expression).toBe('sleepy');
+  });
+});
