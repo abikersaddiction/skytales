@@ -41,6 +41,7 @@ export interface LightingOutput {
   sunFade: string;
   cloudStops: [string, string];
   cloudOpacity: number;
+  celestialOpacity: number;
   starsOpacity: number;
   lightsOpacity: number;
   sunbeamOpacity: number;
@@ -49,6 +50,163 @@ export interface LightingOutput {
   celestialY: number;
   expression: ByteExpression;
   palette: PaletteTokens;
+}
+
+interface SwedishLakeMood {
+  far: [string, string];
+  ft: [string, string];
+  ms: [string, string];
+  ns: [string, string];
+  lake: [string, string, string, string];
+  shore: [string, string, string];
+  rk: [string, string];
+  rkl: [string, string];
+  bt: [string, string, string];
+  bs: [string, string];
+  sky: [string, string, string, string];
+  sun: string;
+  sunMid: string;
+  sunFade: string;
+  cloud: [string, string];
+  cloudOp: number;
+  sunOp: number;
+  sunRefl: number;
+  byteHead: [string, string, string, string];
+  byteBody: [string, string, string];
+  outline: string;
+  led: string;
+}
+
+const SWEDISH_LAKE_MOODS: Record<'night' | 'dawn' | 'sunny' | 'dusk' | 'cloudy' | 'rain' | 'storm' | 'snow', SwedishLakeMood> = {
+  night: {
+    far: ['#2A3E59', '#1F2F47'], ft: ['#1D2E3F', '#14212E'], ms: ['#1C322E', '#101F1D'], ns: ['#162724', '#0B1716'],
+    lake: ['#304462', '#1F3047', '#152233', '#0D1522'], shore: ['#28302E', '#1F2626', '#13191B'],
+    rk: ['#3B4652', '#1F2730'], rkl: ['#8B6D4E', '#242B34'],
+    bt: ['#573E2B', '#7C5639', '#A86F40'], bs: ['#3B291C', '#211711'],
+    sky: ['#0D1627', '#182740', '#243858', '#30486A'], sun: '#EEF3FF', sunMid: '#C0CEF0', sunFade: '#334C72',
+    cloud: ['#364C6D', '#21314A'], cloudOp: 0.26, sunOp: 0.92, sunRefl: 0.56,
+    byteHead: ['#69758A', '#97A4B8', '#BDC8D8', '#FFDCA0'], byteBody: ['#5F6B80', '#909DB2', '#B5C1D2'],
+    outline: '#0B121D', led: '#FFE082'
+  },
+  dawn: {
+    far: ['#8C8996', '#676B78'], ft: ['#52656E', '#36464F'], ms: ['#4D6E59', '#253D35'], ns: ['#42644F', '#1D302A'],
+    lake: ['#E8B088', '#838394', '#46586C', '#263444'], shore: ['#6D7659', '#535C48', '#2C342F'],
+    rk: ['#8B9299', '#424D59'], rkl: ['#BA9E82', '#4D5560'],
+    bt: ['#8E6444', '#B07D53', '#CC915C'], bs: ['#65452F', '#3E2B1E'],
+    sky: ['#304868', '#967F7C', '#F2AD77', '#FDE2B0'], sun: '#FFF2C8', sunMid: '#FFD699', sunFade: '#F2AE79',
+    cloud: ['#FFE9C8', '#DFAD8A'], cloudOp: 0.78, sunOp: 0.96, sunRefl: 0.72,
+    byteHead: ['#C4C2C2', '#E5DBD0', '#F7EEE0', '#FFE4B5'], byteBody: ['#B6B6B8', '#E2DAD0', '#F4EBD8'],
+    outline: '#1A2533', led: '#FFD15C'
+  },
+  sunny: {
+    far: ['#98BBD4', '#7297B2'], ft: ['#5E827D', '#40605B'], ms: ['#558454', '#2C4E37'], ns: ['#4A7948', '#223F2B'],
+    lake: ['#BCE0F8', '#6B9CC4', '#3D6A90', '#234460'], shore: ['#7A9A58', '#5D7945', '#32442D'],
+    rk: ['#9BA6AE', '#53626E'], rkl: ['#B5AF9E', '#5E6870'],
+    bt: ['#A8784E', '#C7925E', '#DEA86E'], bs: ['#755034', '#4A3321'],
+    sky: ['#4E8FCE', '#79B2E5', '#BEE0F9', '#E6F4FE'], sun: '#FFFBEA', sunMid: '#FFF0A8', sunFade: '#D9ECFA',
+    cloud: ['#FFFFFF', '#D5E8F7'], cloudOp: 0.72, sunOp: 1.0, sunRefl: 0.82,
+    byteHead: ['#D3D8DC', '#EFF1EC', '#FAF9F3', '#FFFDF4'], byteBody: ['#C9CDD1', '#EFEFE8', '#FAF8F0'],
+    outline: '#233142', led: '#FFD15C'
+  },
+  dusk: {
+    far: ['#7E8C9E', '#576878'], ft: ['#4A626D', '#2D414A'], ms: ['#496D56', '#223B33'], ns: ['#3F644C', '#192D28'],
+    lake: ['#E3AC75', '#768496', '#41566C', '#243343'], shore: ['#6B7558', '#525B47', '#2B342E'],
+    rk: ['#869099', '#3F4B57'], rkl: ['#B6A080', '#4A525D'],
+    bt: ['#8B6342', '#AD7B50', '#CC8E56'], bs: ['#63432D', '#3C291C'],
+    sky: ['#2B425E', '#6B7985', '#E7A866', '#FAD998'], sun: '#FFF7CE', sunMid: '#FFE69A', sunFade: '#F9BC68',
+    cloud: ['#FDE8BE', '#C89F7A'], cloudOp: 0.84, sunOp: 1.0, sunRefl: 0.72,
+    byteHead: ['#BEB8AE', '#ECE0CA', '#FBF1D9', '#FFDFA0'], byteBody: ['#A8A7AB', '#EAE0CD', '#FBEAD0'],
+    outline: '#1D2939', led: '#FFD15C'
+  },
+  cloudy: {
+    far: ['#7F90A0', '#637384'], ft: ['#4C6066', '#35454B'], ms: ['#496857', '#294037'], ns: ['#3C5849', '#1F312B'],
+    lake: ['#9DAAB6', '#667888', '#3F505E', '#25323E'], shore: ['#647358', '#4E5B45', '#2E382D'],
+    rk: ['#808B96', '#46525D'], rkl: ['#968F82', '#4D555E'],
+    bt: ['#7F5E44', '#9E7652', '#B28258'], bs: ['#59402D', '#37281D'],
+    sky: ['#596B7D', '#768899', '#99A9B8', '#BAC7D2'], sun: '#E4ECF2', sunMid: '#C0CCD6', sunFade: '#95A5B4',
+    cloud: ['#C2CDD6', '#8394A4'], cloudOp: 0.94, sunOp: 0.26, sunRefl: 0.22,
+    byteHead: ['#BCC6CF', '#DCE3EA', '#EBF0F5', '#F7F2E4'], byteBody: ['#B1BCC6', '#D8E0E8', '#E7EEF4'],
+    outline: '#1D2939', led: '#FFD15C'
+  },
+  rain: {
+    far: ['#768899', '#5A6C7C'], ft: ['#40585D', '#2D4145'], ms: ['#3B594D', '#203630'], ns: ['#314C42', '#172824'],
+    lake: ['#8BA0B0', '#5E7486', '#3A4F60', '#21303C'], shore: ['#505D4B', '#3C473A', '#222A24'],
+    rk: ['#6B7985', '#3A4652'], rkl: ['#757B82', '#3B4550'],
+    bt: ['#6C513D', '#8C674B', '#9D7452'], bs: ['#4A372A', '#2E221A'],
+    sky: ['#405161', '#586A7A', '#768899', '#94A6B6'], sun: '#C7D3DE', sunMid: '#9EB0C0', sunFade: '#768899',
+    cloud: ['#8B9DAE', '#5E7081'], cloudOp: 0.96, sunOp: 0.08, sunRefl: 0.08,
+    byteHead: ['#AEBAC6', '#D1DBE4', '#E3EBF2', '#F0E6D2'], byteBody: ['#A4B1BE', '#CFD9E3', '#E0E8F0'],
+    outline: '#18222E', led: '#5CC8FF'
+  },
+  storm: {
+    far: ['#485C70', '#314254'], ft: ['#283B44', '#1B2A32'], ms: ['#253E3A', '#132422'], ns: ['#1D312E', '#0E1C1B'],
+    lake: ['#586F84', '#384D62', '#223344', '#141E2B'], shore: ['#323D36', '#252E2A', '#151B19'],
+    rk: ['#4C5866', '#28323D'], rkl: ['#56626E', '#2A333E'],
+    bt: ['#594334', '#755640', '#876349'], bs: ['#3D2E24', '#241B16'],
+    sky: ['#1D2A3A', '#2E3F54', '#465B72', '#5F748A'], sun: '#B6C6D6', sunMid: '#7F94A8', sunFade: '#465B72',
+    cloud: ['#51667B', '#2F3F52'], cloudOp: 0.98, sunOp: 0.0, sunRefl: 0.0,
+    byteHead: ['#94A4B5', '#BCCAD8', '#D3DEE8', '#FFE4AE'], byteBody: ['#8898AA', '#B5C4D2', '#CCD8E3'],
+    outline: '#101822', led: '#5CC8FF'
+  },
+  snow: {
+    far: ['#AFC6DC', '#8DA5BC'], ft: ['#6B8599', '#4B6478'], ms: ['#5B7E84', '#344F57'], ns: ['#4E6F76', '#273D45'],
+    lake: ['#AEC4D8', '#738EA6', '#465F76', '#283B4D'], shore: ['#DCE7F2', '#B7CADB', '#8BA2B8'],
+    rk: ['#9BA9B8', '#5B6C7D'], rkl: ['#B79E82', '#5F6E7E'],
+    bt: ['#8F6746', '#B58052', '#CD915B'], bs: ['#5F422D', '#3B281B'],
+    sky: ['#6A89A8', '#8FAEC9', '#C7DBEE', '#E8F1F9'], sun: '#F8FBFF', sunMid: '#DFEBF7', sunFade: '#B8CFE4',
+    cloud: ['#FFFFFF', '#CADAE8'], cloudOp: 0.9, sunOp: 0.28, sunRefl: 0.14,
+    byteHead: ['#C4D2DF', '#E5EEF6', '#F4F8FC', '#FFE7BA'], byteBody: ['#BBC9D6', '#E4EDF5', '#F3F8FC'],
+    outline: '#1E2C3B', led: '#52D1FF'
+  }
+};
+
+function blendLakeMoods(a: SwedishLakeMood, b: SwedishLakeMood, u: number): SwedishLakeMood {
+  return {
+    far: lerpArr(a.far, b.far, u),
+    ft: lerpArr(a.ft, b.ft, u),
+    ms: lerpArr(a.ms, b.ms, u),
+    ns: lerpArr(a.ns, b.ns, u),
+    lake: lerpArr(a.lake, b.lake, u),
+    shore: lerpArr(a.shore, b.shore, u),
+    rk: lerpArr(a.rk, b.rk, u),
+    rkl: lerpArr(a.rkl, b.rkl, u),
+    bt: lerpArr(a.bt, b.bt, u),
+    bs: lerpArr(a.bs, b.bs, u),
+    sky: lerpArr(a.sky, b.sky, u),
+    sun: lerpHex(a.sun, b.sun, u),
+    sunMid: lerpHex(a.sunMid, b.sunMid, u),
+    sunFade: lerpHex(a.sunFade, b.sunFade, u),
+    cloud: lerpArr(a.cloud, b.cloud, u),
+    cloudOp: a.cloudOp + (b.cloudOp - a.cloudOp) * u,
+    sunOp: a.sunOp + (b.sunOp - a.sunOp) * u,
+    sunRefl: a.sunRefl + (b.sunRefl - a.sunRefl) * u,
+    byteHead: lerpArr(a.byteHead, b.byteHead, u),
+    byteBody: lerpArr(a.byteBody, b.byteBody, u),
+    outline: lerpHex(a.outline, b.outline, u),
+    led: lerpHex(a.led, b.led, u)
+  };
+}
+
+function sampleLakeByHour(hour: number): SwedishLakeMood {
+  const h = ((hour % 24) + 24) % 24;
+  const stops: Array<[number, SwedishLakeMood]> = [
+    [0, SWEDISH_LAKE_MOODS.night],
+    [5.0, SWEDISH_LAKE_MOODS.night],
+    [7.0, SWEDISH_LAKE_MOODS.dawn],
+    [10.5, SWEDISH_LAKE_MOODS.sunny],
+    [15.5, SWEDISH_LAKE_MOODS.sunny],
+    [18.5, SWEDISH_LAKE_MOODS.dusk],
+    [20.8, SWEDISH_LAKE_MOODS.night],
+    [24.0, SWEDISH_LAKE_MOODS.night]
+  ];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, p0] = stops[i];
+    const [t1, p1] = stops[i + 1];
+    if (h >= t0 && h <= t1) {
+      return blendLakeMoods(p0, p1, t1 === t0 ? 0 : (h - t0) / (t1 - t0));
+    }
+  }
+  return SWEDISH_LAKE_MOODS.dusk;
 }
 
 const KEYFRAMES: Record<'night' | 'dawn' | 'sunny' | 'dusk' | 'rain' | 'snow', KeyframePalette> = {
@@ -266,15 +424,57 @@ export function computeLighting(
     p.led = activity.paletteOverrides.byteLed;
   }
 
+  const isSwedishLake = backdrop.id === 'nordic-meadow';
+  let sl = sampleLakeByHour(weather.timeOfDay);
+  if (weather.condition === 'storm') {
+    sl = blendLakeMoods(sl, SWEDISH_LAKE_MOODS.storm, 0.94);
+  } else if (weather.condition === 'rain') {
+    sl = blendLakeMoods(sl, SWEDISH_LAKE_MOODS.rain, 0.88 * (1 - nightWeight * 0.45));
+  } else if (weather.condition === 'snow') {
+    sl = blendLakeMoods(sl, SWEDISH_LAKE_MOODS.snow, 0.9 * (1 - nightWeight * 0.45));
+  } else if (weather.condition === 'cloudy' || weather.condition === 'fog') {
+    const overcastAmt = weather.condition === 'fog' ? 0.85 : 0.72 * Math.max(0.5, weather.cloudCover);
+    sl = blendLakeMoods(sl, SWEDISH_LAKE_MOODS.cloudy, overcastAmt * (1 - nightWeight * 0.45));
+  }
+
+  if (isSwedishLake) {
+    p.sky = sl.sky;
+    p.sun = sl.sun;
+    p.sunMid = sl.sunMid;
+    p.sunFade = sl.sunFade;
+    p.cloud = sl.cloud;
+    p.cloudOp = sl.cloudOp;
+    p.byteHead = sl.byteHead;
+    p.byteBody = sl.byteBody;
+    p.outline = sl.outline;
+    p.led = activity?.paletteOverrides?.byteLed ?? sl.led;
+  }
+
   const isNight = sunAltitudeDeg < -2;
   const hourNorm = isNight
     ? ((weather.timeOfDay >= 20 ? weather.timeOfDay - 20 : weather.timeOfDay + 4) / 10)
     : Math.max(0, Math.min(1, (weather.timeOfDay - 6) / 14));
 
-  const celestialX = backdrop.id === 'city-rooftops' ? 1045 + hourNorm * 575 : 320 + hourNorm * 1280;
+  const celestialX = backdrop.id === 'city-rooftops'
+    ? 1045 + hourNorm * 575
+    : isSwedishLake
+      ? (isNight ? 1110 : weather.timeOfDay >= 10 && weather.timeOfDay <= 16 ? 980 + (weather.timeOfDay - 13) * 85 : 1055)
+      : 320 + hourNorm * 1280;
   const celestialY = backdrop.id === 'city-rooftops'
     ? 448 - Math.sin(hourNorm * Math.PI) * 268
-    : 520 - Math.sin(hourNorm * Math.PI) * 330;
+    : isSwedishLake
+      ? (isNight ? 228 : weather.timeOfDay >= 10 && weather.timeOfDay <= 16 ? 176 + Math.abs(weather.timeOfDay - 13) * 26 : 386)
+      : 520 - Math.sin(hourNorm * Math.PI) * 330;
+
+  const celestialOpacity = isSwedishLake
+    ? sl.sunOp
+    : weather.condition === 'storm'
+      ? 0.0
+      : weather.condition === 'rain'
+        ? 0.14
+        : weather.condition === 'fog' || weather.condition === 'cloudy'
+          ? 0.35
+          : 1.0;
 
   const starsOpacity = isNight
     ? weather.condition === 'clear' || weather.condition === 'partly-cloudy'
@@ -408,7 +608,32 @@ export function computeLighting(
     '--g-bhg-2': p.lamp,
     '--g-sb-0': p.sun,
     '--g-sb-1': p.lamp,
-    '--g-sb-2': p.sky[2]
+    '--g-sb-2': p.sky[2],
+    // Swedish Lake & Cabin derived gradient stops
+    '--g-sl-far-0': sl.far[0],
+    '--g-sl-far-1': sl.far[1],
+    '--g-sl-ft-0': sl.ft[0],
+    '--g-sl-ft-1': sl.ft[1],
+    '--g-sl-ms-0': sl.ms[0],
+    '--g-sl-ms-1': sl.ms[1],
+    '--g-sl-ns-0': sl.ns[0],
+    '--g-sl-ns-1': sl.ns[1],
+    '--g-sl-lk-0': sl.lake[0],
+    '--g-sl-lk-1': sl.lake[1],
+    '--g-sl-lk-2': sl.lake[2],
+    '--g-sl-lk-3': sl.lake[3],
+    '--g-sl-sh-0': sl.shore[0],
+    '--g-sl-sh-1': sl.shore[1],
+    '--g-sl-sh-2': sl.shore[2],
+    '--g-sl-rk-0': sl.rk[0],
+    '--g-sl-rk-1': sl.rk[1],
+    '--g-sl-rkl-0': sl.rkl[0],
+    '--g-sl-rkl-1': sl.rkl[1],
+    '--g-sl-bt-0': sl.bt[0],
+    '--g-sl-bt-1': sl.bt[1],
+    '--g-sl-bt-2': sl.bt[2],
+    '--g-sl-bs-0': sl.bs[0],
+    '--g-sl-bs-1': sl.bs[1]
   };
 
   return {
@@ -419,6 +644,7 @@ export function computeLighting(
     sunFade: p.sunFade,
     cloudStops: p.cloud,
     cloudOpacity: Math.max(0.25, Math.min(1, p.cloudOp * (0.55 + 0.45 * weather.cloudCover))),
+    celestialOpacity,
     starsOpacity,
     lightsOpacity,
     sunbeamOpacity,

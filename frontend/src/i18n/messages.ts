@@ -259,15 +259,15 @@ export const SEASON_LABELS: Record<Locale, Record<Season, string>> = {
 export const BACKDROP_NAMES: Record<Locale, Record<string, string>> = {
   en: {
     'city-rooftops': 'City Rooftops',
-    'nordic-meadow': 'Nordic Meadow & Hills'
+    'nordic-meadow': 'Swedish Lake & Cabin'
   },
   da: {
     'city-rooftops': 'Byens tage',
-    'nordic-meadow': 'Nordisk eng og bakker'
+    'nordic-meadow': 'Svensk sø og hytte'
   },
   de: {
     'city-rooftops': 'Dächer der Stadt',
-    'nordic-meadow': 'Nordische Wiese & Hügel'
+    'nordic-meadow': 'Schwedischer See & Hütte'
   }
 };
 
@@ -277,26 +277,26 @@ export const ACTIVITY_NAMES: Record<Locale, Record<string, string>> = {
     'window-rain-tea': 'Rainy Window Cocoa',
     'storm-watch-window': 'Storm Watch',
     'snowy-window-scarf': 'Snowy Day & Cozy Scarf',
-    'meadow-sunny-picnic': 'Sunny Meadow Picnic',
-    'meadow-rain-umbrella': 'Rainy Meadow Umbrella',
-    'meadow-winter-snowman': 'Winter Snowman & Lantern'
+    'lake-campfire': 'Lakeside Campfire',
+    'lake-rain-shelter': 'Rainy Timber Shelter',
+    'lake-winter-campfire': 'Winter Snow Campfire'
   },
   da: {
     'lofi-desk-coding': 'Lo-Fi kodning ved skrivebordet',
     'window-rain-tea': 'Varm kakao i regnvejr',
     'storm-watch-window': 'Storm ved vinduet',
     'snowy-window-scarf': 'Snedag og varmt halstørklæde',
-    'meadow-sunny-picnic': 'Solrig picnic på engen',
-    'meadow-rain-umbrella': 'Paraply i regnvejr på engen',
-    'meadow-winter-snowman': 'Snemand og lanterne i vintervejr'
+    'lake-campfire': 'Lejrbål ved søen',
+    'lake-rain-shelter': 'Shelter i regnvejr',
+    'lake-winter-campfire': 'Vinterbål i sneen'
   },
   de: {
     'lofi-desk-coding': 'Lo-Fi-Coding am Schreibtisch',
     'window-rain-tea': 'Heißer Kakao am Regenfenster',
     'storm-watch-window': 'Sturmwache am Fenster',
     'snowy-window-scarf': 'Schneetag & warmer Schal',
-    'meadow-sunny-picnic': 'Sonniges Wiesen-Picknick',
-    'meadow-rain-umbrella': 'Regenschirm auf der Wiese',
-    'meadow-winter-snowman': 'Schneemann & Laterne im Winter'
+    'lake-campfire': 'Lagerfeuer am See',
+    'lake-rain-shelter': 'Holzunterstand im Regen',
+    'lake-winter-campfire': 'Winterfeuer im Schnee'
   }
 };

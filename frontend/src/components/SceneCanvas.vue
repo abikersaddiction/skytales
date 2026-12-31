@@ -16,6 +16,7 @@ const props = defineProps<{
 
 const stageRef = ref<HTMLElement | null>(null);
 const weatherCanvasRef = ref<HTMLCanvasElement | null>(null);
+const frontWeatherCanvasRef = ref<HTMLCanvasElement | null>(null);
 const motesCanvasRef = ref<HTMLCanvasElement | null>(null);
 
 const pointerX = ref(0);
@@ -54,18 +55,24 @@ const composedLayers = computed(() => {
 });
 
 const backgroundLayers = computed(() => composedLayers.value.filter((l) => l.zIndex < 25));
-const foregroundLayers = computed(() => composedLayers.value.filter((l) => l.zIndex >= 25));
+const midForegroundLayers = computed(() => composedLayers.value.filter((l) => l.zIndex >= 25 && l.zIndex < 40));
+const topForegroundLayers = computed(() => composedLayers.value.filter((l) => l.zIndex >= 40));
 
-// Detect interior window-cutout polygon from the active activity SVG so weather clips cleanly behind glass.
-const windowCutoutPoints = computed<string | null>(() => {
+// Detect window-cutout (glass) or shelter-cutout (open timber frame) polygon so weather clips cleanly behind it.
+const cutoutInfo = computed<{ kind: 'window' | 'shelter'; points: string } | null>(() => {
   for (const layer of props.activity?.layers ?? []) {
-    const match = layer.svg.match(/id="window-cutout"[^>]*points="([^"]+)"/);
-    if (match) return match[1];
+    const winMatch = layer.svg.match(/id="window-cutout"[^>]*points="([^"]+)"/);
+    if (winMatch) return { kind: 'window', points: winMatch[1] };
+    const shelterMatch = layer.svg.match(/id="shelter-cutout"[^>]*points="([^"]+)"/);
+    if (shelterMatch) return { kind: 'shelter', points: shelterMatch[1] };
   }
   return null;
 });
 
-const isInterior = computed(() => windowCutoutPoints.value !== null);
+const windowCutoutPoints = computed<string | null>(() => cutoutInfo.value?.points ?? null);
+const cutoutKind = computed<'window' | 'shelter' | null>(() => cutoutInfo.value?.kind ?? null);
+const isInterior = computed(() => cutoutKind.value !== null);
+const hasWindowGlass = computed(() => cutoutKind.value === 'window');
 
 const moonShadowOffsetX = computed(() => {
   // phase 0 = new moon, 0.5 = full moon
@@ -101,10 +108,45 @@ function syncDynamicSvgElements() {
 
   // Apply dynamic opacity to emissive #lights groups and sunbeams inside injected SVGs
   stage.querySelectorAll<SVGElement>('#lights, [data-lights]').forEach((el) => {
-    const baseScale = el.dataset.lights === 'lamp-cone' ? 0.58 : el.dataset.lights === 'lamp-halo' ? 0.6 : 1;
+    const baseScale =
+      el.dataset.lights === 'lamp-cone'
+        ? 0.58
+        : el.dataset.lights === 'lamp-halo'
+          ? 0.6
+          : el.dataset.lights === 'lantern'
+            ? 0.92
+            : 1;
     el.style.opacity = String(light.lightsOpacity * baseScale);
     el.style.transition = 'opacity 0.4s ease';
   });
+
+  // Toggle winter snow overlays inside the Swedish Lake backdrop without swapping backdrop assets
+  const isWinter = props.weather.condition === 'snow' || props.activity?.id === 'lake-winter-campfire';
+  stage.querySelectorAll<SVGElement>('[data-snow-cap]').forEach((el) => {
+    el.setAttribute('opacity', isWinter ? '1' : '0');
+  });
+
+  const lakeSunReflect = stage.querySelector<SVGElement>('#lake-sun-reflect');
+  if (lakeSunReflect) {
+    const refl =
+      props.weather.condition === 'storm'
+        ? 0
+        : props.weather.condition === 'rain'
+          ? 0.08
+          : props.weather.condition === 'snow'
+            ? 0.14
+            : props.weather.condition === 'cloudy' || props.weather.condition === 'fog'
+              ? 0.22
+              : light.isNight
+                ? 0.56
+                : 0.76;
+    lakeSunReflect.setAttribute('opacity', String(refl));
+  }
+
+  const reflectWins = stage.querySelector<SVGElement>('#reflect-cabin-wins');
+  if (reflectWins) {
+    reflectWins.setAttribute('opacity', String(0.35 + light.lightsOpacity * 0.65));
+  }
 
   stage.querySelectorAll<SVGElement>('[data-sunbeam="primary"]').forEach((el) => {
     el.style.opacity = String(light.sunbeamOpacity);
@@ -218,27 +260,39 @@ function scheduleBlink() {
   }, delay);
 }
 
+function syncParticles() {
+  if (!particles || !lighting.value) return;
+  const hasCampfire = Boolean(stageRef.value?.querySelector('#campfire-group'));
+  const hasLakeWater = props.backdrop?.id === 'nordic-meadow';
+  particles.update({
+    condition: props.weather.condition,
+    intensity: props.weather.precipitationIntensity,
+    windSpeedMs: props.weather.windSpeedMs,
+    windDirection: props.weather.windDirection,
+    sunbeamOpacity: lighting.value.sunbeamOpacity,
+    reducedMotion: props.reducedMotion,
+    isInterior: isInterior.value,
+    cutoutKind: cutoutKind.value,
+    hasCampfire,
+    hasLakeWater
+  });
+}
+
 watch(
   [lighting, composedLayers, effectiveViewBox, effectivePreserveAspectRatio],
   () => {
-    requestAnimationFrame(syncDynamicSvgElements);
+    requestAnimationFrame(() => {
+      syncDynamicSvgElements();
+      syncParticles();
+    });
   },
   { flush: 'post', deep: true }
 );
 
 watch(
-  () => [props.weather, lighting.value, props.reducedMotion, isInterior.value] as const,
+  () => [props.weather, lighting.value, props.reducedMotion, cutoutKind.value, props.activity?.id, props.backdrop?.id] as const,
   () => {
-    if (!particles || !lighting.value) return;
-    particles.update({
-      condition: props.weather.condition,
-      intensity: props.weather.precipitationIntensity,
-      windSpeedMs: props.weather.windSpeedMs,
-      windDirection: props.weather.windDirection,
-      sunbeamOpacity: lighting.value.sunbeamOpacity,
-      reducedMotion: props.reducedMotion,
-      isInterior: isInterior.value
-    });
+    requestAnimationFrame(syncParticles);
   },
   { deep: true }
 );
@@ -247,22 +301,19 @@ onMounted(() => {
   updateMedia();
   window.addEventListener('resize', updateMedia);
   if (weatherCanvasRef.value) {
-    particles = createParticleController(weatherCanvasRef.value, motesCanvasRef.value);
-    if (lighting.value) {
-      particles.update({
-        condition: props.weather.condition,
-        intensity: props.weather.precipitationIntensity,
-        windSpeedMs: props.weather.windSpeedMs,
-        windDirection: props.weather.windDirection,
-        sunbeamOpacity: lighting.value.sunbeamOpacity,
-        reducedMotion: props.reducedMotion,
-        isInterior: isInterior.value
-      });
-    }
+    particles = createParticleController(
+      weatherCanvasRef.value,
+      motesCanvasRef.value,
+      frontWeatherCanvasRef.value
+    );
+    syncParticles();
     particles.start();
   }
   scheduleBlink();
-  requestAnimationFrame(syncDynamicSvgElements);
+  requestAnimationFrame(() => {
+    syncDynamicSvgElements();
+    syncParticles();
+  });
 });
 
 onBeforeUnmount(() => {
@@ -340,7 +391,11 @@ onBeforeUnmount(() => {
           <circle cx="1790" cy="160" r="2.0" />
         </g>
 
-        <g :transform="`translate(${(lighting?.celestialX ?? 1418).toFixed(1)}, ${(lighting?.celestialY ?? 424).toFixed(1)})`">
+        <g
+          :transform="`translate(${(lighting?.celestialX ?? 1418).toFixed(1)}, ${(lighting?.celestialY ?? 424).toFixed(1)})`"
+          :opacity="lighting?.celestialOpacity ?? 1"
+          style="transition: opacity 0.45s ease;"
+        >
           <circle cx="0" cy="0" r="260" fill="url(#st-sunHalo)" :opacity="lighting?.isNight ? 0.36 : 1" />
           <g filter="url(#st-celestialBloom)">
             <circle
@@ -410,19 +465,53 @@ onBeforeUnmount(() => {
       </svg>
     </div>
 
-    <!-- Focus & Foreground Frame Layers (zIndex >= 25) -->
+    <!-- Focus Layers (25 <= zIndex < 40) -->
     <div
-      v-for="layer in foregroundLayers"
+      v-for="layer in midForegroundLayers"
       :key="`${activity?.id ?? backdrop?.id}-${layer.id}`"
       class="scene-layer injected-layer-svg"
       :style="{ zIndex: layer.zIndex, ...layerTransformStyle(layer.parallaxDepth) }"
       v-html="layer.svg"
     />
 
-    <!-- Indoor Sunlit Dust Motes -->
-    <div v-if="isInterior" class="scene-layer" :style="{ zIndex: 36, ...layerTransformStyle(0.74) }">
+    <!-- Indoor Sunlit Dust Motes (glass window scenes only) -->
+    <div v-if="hasWindowGlass" class="scene-layer" :style="{ zIndex: 36, ...layerTransformStyle(0.74) }">
       <canvas ref="motesCanvasRef" width="960" height="540" class="motes-canvas" />
     </div>
+
+    <!-- Foreground Weather & Campfire Ember Engine (zIndex 40, in front of Byte & behind foreground frame) -->
+    <div
+      class="scene-layer"
+      :style="{
+        zIndex: 40,
+        ...layerTransformStyle(isInterior ? 0.44 : 0.45)
+      }"
+    >
+      <svg
+        class="stage-svg"
+        :viewBox="effectiveViewBox"
+        :preserveAspectRatio="effectivePreserveAspectRatio"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <foreignObject x="0" y="0" width="1920" height="1080">
+          <canvas
+            ref="frontWeatherCanvasRef"
+            width="1920"
+            height="1080"
+            class="weather-canvas"
+          />
+        </foreignObject>
+      </svg>
+    </div>
+
+    <!-- Foreground Frame Layers (zIndex >= 40) -->
+    <div
+      v-for="layer in topForegroundLayers"
+      :key="`${activity?.id ?? backdrop?.id}-${layer.id}`"
+      class="scene-layer injected-layer-svg"
+      :style="{ zIndex: layer.zIndex, ...layerTransformStyle(layer.parallaxDepth) }"
+      v-html="layer.svg"
+    />
 
     <!-- Subtle Lo-Fi Paper Grain -->
     <div class="grain-overlay" aria-hidden="true">
@@ -500,7 +589,24 @@ onBeforeUnmount(() => {
 :deep(.smoke-3) { animation: smokeCurl 6.8s ease-out 4.4s infinite; transform-box: fill-box; transform-origin: center; }
 :deep(.sway-bottom) { transform-box: fill-box; transform-origin: bottom center; animation: swayGentle var(--sway-dur, 5s) ease-in-out infinite; }
 :deep(.sway-top) { transform-box: fill-box; transform-origin: top center; animation: swayGentle var(--sway-dur, 6.2s) ease-in-out infinite; }
-:deep(#byte-breathe) { transform-box: fill-box; transform-origin: center center; animation: byteBreathe 4.2s ease-in-out infinite; }
+:deep(#byte-breathe),
+:deep(#byte-open-breathe),
+:deep(#byte-shelter-breathe) {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: byteBreathe 4.2s ease-in-out infinite;
+}
+:deep(.flame-a) { transform-box: fill-box; transform-origin: bottom center; animation: flameFlickerA 0.72s ease-in-out infinite; }
+:deep(.flame-b) { transform-box: fill-box; transform-origin: bottom center; animation: flameFlickerB 0.54s ease-in-out infinite; }
+:deep(.fire-glow-pulse) { transform-box: fill-box; transform-origin: center; animation: fireGlowPulse 1.6s ease-in-out infinite; }
+:deep(.drip-1) { animation: dripFall 1.45s cubic-bezier(0.4, 0, 1, 1) infinite; }
+:deep(.drip-2) { animation: dripFall 1.7s cubic-bezier(0.4, 0, 1, 1) 0.45s infinite; }
+:deep(.drip-3) { animation: dripFall 1.3s cubic-bezier(0.4, 0, 1, 1) 0.85s infinite; }
+:deep(.drip-4) { animation: dripFall 1.6s cubic-bezier(0.4, 0, 1, 1) 0.2s infinite; }
+:deep(.drip-5) { animation: dripFall 1.5s cubic-bezier(0.4, 0, 1, 1) 1.05s infinite; }
+:deep(#hanging-lantern) { transform-origin: 734px 274px; animation: lanternSway 4.8s ease-in-out infinite; }
+:deep(.shimmer-1) { animation: waterShimmer 4.5s ease-in-out infinite; }
+:deep(.shimmer-2) { animation: waterShimmer 5.6s ease-in-out 1.4s infinite; }
 
 .reduced-motion :deep(.cloud-drift-slow),
 .reduced-motion :deep(.cloud-drift-med),
@@ -512,7 +618,20 @@ onBeforeUnmount(() => {
 .reduced-motion :deep(.smoke-3),
 .reduced-motion :deep(.sway-bottom),
 .reduced-motion :deep(.sway-top),
-.reduced-motion :deep(#byte-breathe) {
+.reduced-motion :deep(#byte-breathe),
+.reduced-motion :deep(#byte-open-breathe),
+.reduced-motion :deep(#byte-shelter-breathe),
+.reduced-motion :deep(.flame-a),
+.reduced-motion :deep(.flame-b),
+.reduced-motion :deep(.fire-glow-pulse),
+.reduced-motion :deep(.drip-1),
+.reduced-motion :deep(.drip-2),
+.reduced-motion :deep(.drip-3),
+.reduced-motion :deep(.drip-4),
+.reduced-motion :deep(.drip-5),
+.reduced-motion :deep(#hanging-lantern),
+.reduced-motion :deep(.shimmer-1),
+.reduced-motion :deep(.shimmer-2) {
   animation: none !important;
 }
 
@@ -551,5 +670,39 @@ onBeforeUnmount(() => {
 @keyframes byteBreathe {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-2.6px); }
+}
+
+@keyframes flameFlickerA {
+  0%, 100% { transform: scaleY(1) skewX(0deg); }
+  28% { transform: scaleY(1.08) skewX(-2.6deg); }
+  62% { transform: scaleY(0.94) skewX(2.4deg); }
+}
+
+@keyframes flameFlickerB {
+  0%, 100% { transform: scaleY(1) skewX(0deg); }
+  35% { transform: scaleY(0.92) skewX(3.2deg); }
+  72% { transform: scaleY(1.11) skewX(-2.8deg); }
+}
+
+@keyframes fireGlowPulse {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes dripFall {
+  0% { transform: translateY(0); opacity: 0; }
+  14% { opacity: 0.92; }
+  82% { opacity: 0.7; }
+  100% { transform: translateY(155px); opacity: 0; }
+}
+
+@keyframes lanternSway {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.2deg); }
+}
+
+@keyframes waterShimmer {
+  0%, 100% { opacity: 0.32; transform: translateX(0px); }
+  50% { opacity: 0.62; transform: translateX(10px); }
 }
 </style>

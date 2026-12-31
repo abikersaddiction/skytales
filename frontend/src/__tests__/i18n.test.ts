@@ -44,7 +44,7 @@ describe('i18n', () => {
 
   it('translates backdrop and activity names with fallback for unknown IDs', () => {
     expect(translateBackdropName('da', 'city-rooftops', 'Fallback')).toBe('Byens tage');
-    expect(translateBackdropName('de', 'nordic-meadow', 'Fallback')).toBe('Nordische Wiese & Hügel');
+    expect(translateBackdropName('de', 'nordic-meadow', 'Fallback')).toBe('Schwedischer See & Hütte');
     expect(translateBackdropName('da', 'unknown-backdrop', 'Custom Fallback')).toBe('Custom Fallback');
 
     expect(translateActivityName('da', 'window-rain-tea', 'Fallback')).toBe('Varm kakao i regnvejr');

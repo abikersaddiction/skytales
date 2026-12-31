@@ -26,6 +26,25 @@ interface Mote {
   phase: number;
 }
 
+interface Ember {
+  x: number;
+  y: number;
+  vy: number;
+  r: number;
+  phase: number;
+  life: number;
+}
+
+interface Ripple {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  speed: number;
+}
+
+export type CutoutKind = 'window' | 'shelter' | null;
+
 export interface ParticleState {
   condition: WeatherCondition;
   intensity: number;
@@ -34,14 +53,19 @@ export interface ParticleState {
   sunbeamOpacity: number;
   reducedMotion: boolean;
   isInterior: boolean;
+  cutoutKind?: CutoutKind;
+  hasCampfire?: boolean;
+  hasLakeWater?: boolean;
 }
 
 export function createParticleController(
   weatherCanvas: HTMLCanvasElement,
-  motesCanvas: HTMLCanvasElement | null
+  motesCanvas: HTMLCanvasElement | null,
+  frontWeatherCanvas: HTMLCanvasElement | null = null
 ) {
   const wCtx = weatherCanvas.getContext('2d');
   const mCtx = motesCanvas?.getContext('2d') ?? null;
+  const fCtx = frontWeatherCanvas?.getContext('2d') ?? null;
 
   const drops: Drop[] = Array.from({ length: 180 }, () => ({
     x: Math.random() * weatherCanvas.width,
@@ -69,9 +93,36 @@ export function createParticleController(
     phase: Math.random() * Math.PI * 2
   }));
 
+  const frontFlakes: Drop[] = Array.from({ length: 72 }, () => ({
+    x: Math.random() * (frontWeatherCanvas?.width ?? 1920),
+    y: Math.random() * (frontWeatherCanvas?.height ?? 1080),
+    len: 0,
+    r: 3.4 + Math.random() * 4.6,
+    speed: 1.1 + Math.random() * 2.0,
+    wobble: Math.random() * Math.PI * 2
+  }));
+
+  const embers: Ember[] = Array.from({ length: 28 }, () => ({
+    x: 1068 + Math.random() * 88,
+    y: 760 + Math.random() * 85,
+    vy: 0.9 + Math.random() * 1.6,
+    r: 2.0 + Math.random() * 2.8,
+    phase: Math.random() * Math.PI * 2,
+    life: Math.random()
+  }));
+
+  const ripples: Ripple[] = Array.from({ length: 26 }, () => ({
+    x: 380 + Math.random() * 1180,
+    y: 545 + Math.random() * 215,
+    r: Math.random() * 20,
+    maxR: 16 + Math.random() * 22,
+    speed: 0.32 + Math.random() * 0.35
+  }));
+
   let rafId = 0;
   let flashTimer = 180 + Math.random() * 320;
   let flashAlpha = 0;
+  let tick = 0;
 
   let currentState: ParticleState = {
     condition: 'clear',
@@ -80,24 +131,40 @@ export function createParticleController(
     windDirection: 1,
     sunbeamOpacity: 0.5,
     reducedMotion: false,
-    isInterior: true
+    isInterior: true,
+    cutoutKind: 'window',
+    hasCampfire: false,
+    hasLakeWater: false
   };
 
   function step() {
+    tick += 0.025;
+    const {
+      condition,
+      intensity,
+      windSpeedMs,
+      windDirection,
+      reducedMotion,
+      isInterior,
+      cutoutKind = isInterior ? 'window' : null,
+      hasCampfire = false,
+      hasLakeWater = false
+    } = currentState;
+    const isWindowGlass = cutoutKind === 'window';
+    const isRainLike = condition === 'rain' || condition === 'storm';
+    const isSnow = condition === 'snow';
+    const isFog = condition === 'fog';
+    const activeIntensity =
+      intensity > 0
+        ? intensity
+        : isRainLike || isSnow
+          ? 0.6
+          : isFog
+            ? 0.5
+            : 0;
+
     if (wCtx) {
       wCtx.clearRect(0, 0, weatherCanvas.width, weatherCanvas.height);
-      const { condition, intensity, windSpeedMs, windDirection, reducedMotion, isInterior } = currentState;
-      const isRainLike = condition === 'rain' || condition === 'storm';
-      const isSnow = condition === 'snow';
-      const isFog = condition === 'fog';
-      const activeIntensity =
-        intensity > 0
-          ? intensity
-          : isRainLike || isSnow
-            ? 0.6
-            : isFog
-              ? 0.5
-              : 0;
 
       if (isFog && activeIntensity > 0) {
         const grad = wCtx.createLinearGradient(0, weatherCanvas.height * 0.35, 0, weatherCanvas.height);
@@ -134,7 +201,28 @@ export function createParticleController(
             }
           }
 
-          if (isInterior) {
+          if (hasLakeWater) {
+            wCtx.lineWidth = 1.8;
+            const rCount = Math.floor(ripples.length * Math.min(1, activeIntensity));
+            for (let i = 0; i < rCount; i++) {
+              const rp = ripples[i];
+              const alpha = Math.max(0, 1 - rp.r / rp.maxR) * 0.52;
+              wCtx.strokeStyle = `rgba(222, 238, 252, ${alpha.toFixed(2)})`;
+              wCtx.beginPath();
+              wCtx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.24, 0, 0, Math.PI * 2);
+              wCtx.stroke();
+              if (!reducedMotion) {
+                rp.r += rp.speed;
+                if (rp.r > rp.maxR) {
+                  rp.r = 1;
+                  rp.x = 380 + Math.random() * 1180;
+                  rp.y = 545 + Math.random() * 215;
+                }
+              }
+            }
+          }
+
+          if (isWindowGlass) {
             const beadCount = Math.floor(glassBeads.length * Math.min(1, activeIntensity * 1.15));
             for (let i = 0; i < beadCount; i++) {
               const b = glassBeads[i];
@@ -198,8 +286,8 @@ export function createParticleController(
 
     if (mCtx && motesCanvas) {
       mCtx.clearRect(0, 0, motesCanvas.width, motesCanvas.height);
-      const { sunbeamOpacity, reducedMotion, isInterior } = currentState;
-      if (isInterior && sunbeamOpacity > 0.2) {
+      const { sunbeamOpacity } = currentState;
+      if (isWindowGlass && sunbeamOpacity > 0.2) {
         for (const m of motes) {
           if (!reducedMotion) {
             m.phase += 0.02;
@@ -217,6 +305,71 @@ export function createParticleController(
           mCtx.beginPath();
           mCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
           mCtx.fill();
+        }
+      }
+    }
+
+    if (fCtx && frontWeatherCanvas) {
+      fCtx.clearRect(0, 0, frontWeatherCanvas.width, frontWeatherCanvas.height);
+      if (cutoutKind === null) {
+        const slantX = windSpeedMs * windDirection * 0.45;
+        if (isSnow && activeIntensity > 0) {
+          const fCount = Math.floor(frontFlakes.length * Math.min(1, activeIntensity * 0.9));
+          for (let i = 0; i < fCount; i++) {
+            const p = frontFlakes[i];
+            fCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            fCtx.beginPath();
+            fCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            fCtx.fill();
+            if (!reducedMotion) {
+              p.wobble += 0.028;
+              p.x += slantX + Math.sin(p.wobble) * 1.1;
+              p.y += 1.5 + p.speed * 1.45;
+              if (p.y > frontWeatherCanvas.height + 16) {
+                p.y = -16;
+                p.x = Math.random() * frontWeatherCanvas.width;
+              }
+              if (p.x > frontWeatherCanvas.width + 16) p.x = -16;
+              if (p.x < -16) p.x = frontWeatherCanvas.width + 16;
+            }
+          }
+        }
+
+        if (hasCampfire) {
+          for (let i = 0; i < embers.length; i++) {
+            const e = embers[i];
+            const alpha = Math.max(0, Math.sin(e.life * Math.PI)) * 0.92;
+            fCtx.fillStyle = `rgba(255, 214, 112, ${alpha.toFixed(2)})`;
+            fCtx.beginPath();
+            fCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            fCtx.fill();
+            if (!reducedMotion) {
+              e.y -= e.vy;
+              e.x += Math.sin(tick * 2 + e.phase) * 0.9 + windSpeedMs * windDirection * 0.16;
+              e.life += 0.012;
+              if (e.life >= 1 || e.y < 480) {
+                e.life = 0;
+                e.x = 1068 + Math.random() * 88;
+                e.y = 815 + Math.random() * 35;
+              }
+            }
+          }
+        }
+
+        if (hasLakeWater && condition === 'clear' && currentState.sunbeamOpacity > 0.25) {
+          for (let i = 0; i < 24; i++) {
+            const p = frontFlakes[i];
+            const a = 0.16 + 0.18 * Math.sin(tick + p.wobble);
+            fCtx.fillStyle = `rgba(255, 245, 200, ${a.toFixed(2)})`;
+            fCtx.beginPath();
+            fCtx.arc(p.x, p.y, 2.4 + (i % 2), 0, Math.PI * 2);
+            fCtx.fill();
+            if (!reducedMotion) {
+              p.x += Math.sin(tick * 0.6 + p.wobble) * 0.35;
+              p.y -= 0.22;
+              if (p.y < -12) p.y = frontWeatherCanvas.height + 12;
+            }
+          }
         }
       }
     }
