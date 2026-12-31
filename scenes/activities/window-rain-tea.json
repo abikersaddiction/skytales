@@ -6,7 +6,6 @@
   "tags": [
     "indoor",
     "rain",
-    "cloudy",
     "fog",
     "cozy"
   ],
@@ -17,7 +16,6 @@
   "weatherMatch": {
     "conditions": [
       "rain",
-      "cloudy",
       "fog"
     ],
     "temperatureRangeC": {

@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import type { LocationEntry } from '../types';
+import type { Locale, LocationEntry } from '../types';
 import { searchLocations } from '../services/api';
 import { DEFAULT_CITY } from '../composables/usePreferences';
+import { translate, type MessageKey } from '../i18n';
 
 const props = defineProps<{
   open: boolean;
+  locale: Locale;
   savedCities: LocationEntry[];
   activeCity: LocationEntry;
 }>();
+
+const t = (key: MessageKey) => translate(props.locale, key);
 
 const emit = defineEmits<{
   (e: 'close'): void;
@@ -20,12 +24,12 @@ const emit = defineEmits<{
 const query = ref('');
 const results = ref<LocationEntry[]>([]);
 const loading = ref(false);
-const errorMsg = ref<string | null>(null);
+const errorKey = ref<MessageKey | null>(null);
 let debounceHandle: number | null = null;
 
 watch(query, (val) => {
   if (debounceHandle !== null) window.clearTimeout(debounceHandle);
-  errorMsg.value = null;
+  errorKey.value = null;
   if (val.trim().length < 2) {
     results.value = [];
     return;
@@ -36,7 +40,7 @@ watch(query, (val) => {
       const resp = await searchLocations(val.trim(), 6);
       results.value = resp.results;
     } catch {
-      errorMsg.value = 'City search is temporarily unavailable.';
+      errorKey.value = 'search.unavailable';
       results.value = [];
     } finally {
       loading.value = false;
@@ -50,7 +54,7 @@ watch(
     if (!isOpen) {
       query.value = '';
       results.value = [];
-      errorMsg.value = null;
+      errorKey.value = null;
     }
   }
 );
@@ -63,10 +67,10 @@ function pick(city: LocationEntry) {
 
 <template>
   <div v-if="open" class="modal-backdrop" @click.self="emit('close')">
-    <div class="modal-card" role="dialog" aria-label="Search locations">
+    <div class="modal-card" role="dialog" :aria-label="t('search.dialogLabel')">
       <div class="modal-header">
-        <h2>Locations</h2>
-        <button type="button" class="close-btn" @click="emit('close')">Close</button>
+        <h2>{{ t('search.title') }}</h2>
+        <button type="button" class="close-btn" @click="emit('close')">{{ t('search.close') }}</button>
       </div>
 
       <input
@@ -75,21 +79,21 @@ function pick(city: LocationEntry) {
         v-model="query"
         type="search"
         class="search-input"
-        placeholder="Search a city (min 2 letters)…"
+        :placeholder="t('search.placeholder')"
         autofocus
       />
 
       <div class="quick-row">
         <button type="button" class="chip-btn" @click="emit('use-geolocation'); emit('close')">
-          Use my location
+          {{ t('search.useMyLocation') }}
         </button>
         <button type="button" class="chip-btn" @click="pick(DEFAULT_CITY)">
-          Reset to Aalborg
+          {{ t('search.resetDefault') }}
         </button>
       </div>
 
-      <div v-if="loading" class="status-note">Searching…</div>
-      <div v-if="errorMsg" class="status-note warn">{{ errorMsg }}</div>
+      <div v-if="loading" class="status-note">{{ t('search.searching') }}</div>
+      <div v-if="errorKey" class="status-note warn">{{ t(errorKey) }}</div>
 
       <ul v-if="results.length > 0" class="city-list">
         <li v-for="(item, idx) in results" :key="`${item.name}-${idx}`">
@@ -101,7 +105,7 @@ function pick(city: LocationEntry) {
       </ul>
 
       <div class="saved-section">
-        <h3>Saved Cities</h3>
+        <h3>{{ t('search.savedCities') }}</h3>
         <ul class="city-list">
           <li v-for="item in savedCities" :key="`${item.name}-${item.latitude}`" class="saved-row">
             <button
@@ -117,7 +121,7 @@ function pick(city: LocationEntry) {
               v-if="savedCities.length > 1"
               type="button"
               class="del-btn"
-              title="Remove city"
+              :title="t('search.removeCity')"
               @click="emit('remove', item)"
             >
               ×

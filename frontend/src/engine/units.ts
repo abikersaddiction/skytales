@@ -1,4 +1,5 @@
-import type { UnitSystem, WeatherCondition } from '../types';
+import type { Locale, UnitSystem, WeatherCondition } from '../types';
+import { translateCondition } from '../i18n';
 
 export function formatTemperature(tempC: number, units: UnitSystem): string {
   if (units === 'imperial') {
@@ -28,15 +29,6 @@ export function formatClock(hourFloat: number, units: UnitSystem): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function formatConditionLabel(condition: WeatherCondition): string {
-  const labels: Record<WeatherCondition, string> = {
-    clear: 'Clear Sky',
-    'partly-cloudy': 'Partly Cloudy',
-    cloudy: 'Cloudy',
-    fog: 'Foggy',
-    rain: 'Rain',
-    snow: 'Snow',
-    storm: 'Thunderstorm'
-  };
-  return labels[condition];
+export function formatConditionLabel(condition: WeatherCondition, locale: Locale = 'en'): string {
+  return translateCondition(locale, condition);
 }

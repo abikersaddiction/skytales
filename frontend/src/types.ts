@@ -9,6 +9,7 @@ export type WeatherCondition =
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type UnitSystem = 'metric' | 'imperial';
+export type Locale = 'en' | 'da' | 'de';
 
 export interface PaletteTokens {
   skyTop: string;

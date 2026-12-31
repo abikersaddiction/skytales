@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type {
   ActivityDefinition,
   ApiWeatherPoint,
@@ -20,6 +20,8 @@ import {
 } from './engine/astronomy';
 import { selectMatchingActivity } from './engine/activityMatcher';
 import { formatClock } from './engine/units';
+import { buildShareUrl, parseShareUrl } from './engine/shareUrl';
+import { translate, type MessageKey } from './i18n';
 import SceneCanvas from './components/SceneCanvas.vue';
 import FloatingHud from './components/FloatingHud.vue';
 import CitySearchModal from './components/CitySearchModal.vue';
@@ -27,14 +29,18 @@ import ManualDrawer from './components/ManualDrawer.vue';
 
 const {
   units,
+  locale,
   activeCity,
   savedCities,
   selectedBackdropId,
   reducedMotion,
   toggleUnits,
+  setLocale,
   selectCity,
   removeCity
 } = usePreferences();
+
+const t = (key: MessageKey) => translate(locale.value, key);
 
 const backdrops = ref<BackdropDefinition[]>([]);
 const activeBackdrop = ref<BackdropDefinition | null>(null);
@@ -44,11 +50,18 @@ const selectedActivityOverrideId = ref<string | null>(null);
 const mode = ref<'live' | 'manual'>('live');
 const weatherResponse = ref<ApiWeatherResponse | null>(null);
 const scrubberIndex = ref(0);
-const offlineNotice = ref<string | null>(null);
+const offlineNoticeKey = ref<MessageKey | null>(null);
+const offlineNotice = computed(() => (offlineNoticeKey.value ? t(offlineNoticeKey.value) : null));
 
 const searchOpen = ref(false);
 const manualOpen = ref(false);
 const parallaxEnabled = ref(true);
+const shareCopied = ref(false);
+
+const LIVE_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+let lastWeatherFetchAtMs = 0;
+let refreshIntervalHandle: number | null = null;
+let shareCopiedTimer: number | null = null;
 
 const manualWeather = ref<WeatherState>({
   temperatureC: 14,
@@ -123,7 +136,7 @@ const activeActivity = computed<ActivityDefinition | null>(() => {
 });
 
 const forecastLabel = computed(() => {
-  if (scrubberIndex.value === 0) return `Now · ${formatClock(activeWeather.value.timeOfDay, units.value)}`;
+  if (scrubberIndex.value === 0) return `${t('hud.now')} · ${formatClock(activeWeather.value.timeOfDay, units.value)}`;
   return `+${scrubberIndex.value}h · ${formatClock(activeWeather.value.timeOfDay, units.value)}`;
 });
 
@@ -139,20 +152,35 @@ async function loadBackdrop(id: string) {
   }
 }
 
-async function loadWeatherForCity(city: LocationEntry) {
-  offlineNotice.value = null;
-  scrubberIndex.value = 0;
+async function loadWeatherForCity(city: LocationEntry, options?: { background?: boolean }) {
+  const isBackground = Boolean(options?.background);
+  if (!isBackground) {
+    offlineNoticeKey.value = null;
+    scrubberIndex.value = 0;
+  }
   try {
     const resp = await fetchWeather(city.latitude, city.longitude);
     weatherResponse.value = resp;
-    if (mode.value === 'live') {
-      offlineNotice.value = null;
+    lastWeatherFetchAtMs = Date.now();
+    offlineNoticeKey.value = null;
+    if (scrubberIndex.value >= timelinePoints.value.length) {
+      scrubberIndex.value = 0;
     }
   } catch {
+    if (isBackground && weatherResponse.value) {
+      return;
+    }
     weatherResponse.value = null;
     mode.value = 'manual';
-    offlineNotice.value = 'Live weather unavailable — switched to Manual Mode.';
+    offlineNoticeKey.value = 'hud.offlineManual';
   }
+}
+
+function maybeRefreshLiveWeather() {
+  if (mode.value !== 'live') return;
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+  if (Date.now() - lastWeatherFetchAtMs < LIVE_REFRESH_INTERVAL_MS) return;
+  void loadWeatherForCity(activeCity.value, { background: true });
 }
 
 function handleSelectCity(city: LocationEntry) {
@@ -163,13 +191,13 @@ function handleSelectCity(city: LocationEntry) {
 
 function handleGeolocation() {
   if (!navigator.geolocation) {
-    offlineNotice.value = 'Browser geolocation is not available.';
+    offlineNoticeKey.value = 'hud.geoUnavailable';
     return;
   }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       const geoCity: LocationEntry = {
-        name: 'My Location',
+        name: t('hud.myLocation'),
         country: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`,
         latitude: Number(pos.coords.latitude.toFixed(4)),
         longitude: Number(pos.coords.longitude.toFixed(4)),
@@ -178,7 +206,7 @@ function handleGeolocation() {
       handleSelectCity(geoCity);
     },
     () => {
-      offlineNotice.value = 'Location permission denied. Using saved city.';
+      offlineNoticeKey.value = 'hud.geoDenied';
     }
   );
 }
@@ -207,18 +235,103 @@ watch(mode, (newMode) => {
   }
 });
 
+async function copyText(text: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Fallback below when Clipboard API is unavailable or blocked.
+    }
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+}
+
+async function handleShare() {
+  const url = buildShareUrl(window.location.origin + window.location.pathname, {
+    mode: mode.value,
+    backdropId: activeBackdrop.value?.id ?? selectedBackdropId.value,
+    activityId: selectedActivityOverrideId.value,
+    units: units.value,
+    locale: locale.value,
+    city: activeCity.value,
+    scrubberIndex: scrubberIndex.value,
+    manualWeather: manualWeather.value
+  });
+
+  window.history.replaceState(null, '', url);
+  try {
+    await copyText(url);
+  } catch {
+    // URL in address bar is still updated even if clipboard copy fails.
+  }
+
+  shareCopied.value = true;
+  if (shareCopiedTimer !== null) {
+    window.clearTimeout(shareCopiedTimer);
+  }
+  shareCopiedTimer = window.setTimeout(() => {
+    shareCopied.value = false;
+    shareCopiedTimer = null;
+  }, 2200);
+}
+
 onMounted(async () => {
+  const shared = parseShareUrl(window.location.search);
+  if (shared) {
+    if (shared.locale) setLocale(shared.locale);
+    if (shared.units) units.value = shared.units;
+    if (shared.mode) mode.value = shared.mode;
+    if (shared.city) activeCity.value = shared.city;
+    if (shared.manualWeather) {
+      manualWeather.value = { ...manualWeather.value, ...shared.manualWeather };
+    }
+  }
+
   try {
     const list = await fetchBackdrops();
     backdrops.value = list;
-    const preferred = list.find((b) => b.id === selectedBackdropId.value) ?? list[0];
+    const requestedId = shared?.backdropId ?? selectedBackdropId.value;
+    const preferred = list.find((b) => b.id === requestedId) ?? list[0];
     if (preferred) {
       await loadBackdrop(preferred.id);
+      if (shared?.activityId && compatibleActivities.value.some((a) => a.id === shared.activityId)) {
+        selectedActivityOverrideId.value = shared.activityId;
+      }
     }
   } catch (err) {
     console.error('Failed to load backdrops catalog:', err);
   }
-  await loadWeatherForCity(activeCity.value);
+
+  if (mode.value === 'live') {
+    await loadWeatherForCity(activeCity.value);
+    if (shared?.scrubberIndex !== undefined && timelinePoints.value.length > 0) {
+      scrubberIndex.value = Math.max(0, Math.min(timelinePoints.value.length - 1, shared.scrubberIndex));
+    }
+  }
+
+  refreshIntervalHandle = window.setInterval(maybeRefreshLiveWeather, LIVE_REFRESH_INTERVAL_MS);
+  document.addEventListener('visibilitychange', maybeRefreshLiveWeather);
+});
+
+onBeforeUnmount(() => {
+  if (refreshIntervalHandle !== null) {
+    window.clearInterval(refreshIntervalHandle);
+    refreshIntervalHandle = null;
+  }
+  if (shareCopiedTimer !== null) {
+    window.clearTimeout(shareCopiedTimer);
+    shareCopiedTimer = null;
+  }
+  document.removeEventListener('visibilitychange', maybeRefreshLiveWeather);
 });
 </script>
 
@@ -238,6 +351,7 @@ onMounted(async () => {
       :city="activeCity"
       :weather="activeWeather"
       :units="units"
+      :locale="locale"
       :mode="mode"
       :is-stale="Boolean(weatherResponse?.isStale)"
       :offline-notice="offlineNotice"
@@ -247,18 +361,22 @@ onMounted(async () => {
       :scrubber-index="scrubberIndex"
       :hourly-count="timelinePoints.length"
       :forecast-label="forecastLabel"
-      attribution-weather="Weather: MET Norway (CC BY 4.0)"
-      attribution-geocoding="Geocoding: Open-Meteo (CC BY 4.0)"
+      :share-copied="shareCopied"
+      :attribution-weather="t('hud.attributionWeather')"
+      :attribution-geocoding="t('hud.attributionGeocoding')"
       @open-search="searchOpen = true"
       @toggle-units="toggleUnits"
+      @update:locale="setLocale"
       @toggle-mode="mode = mode === 'live' ? 'manual' : 'live'"
       @select-backdrop="loadBackdrop"
       @update:scrubber-index="scrubberIndex = $event"
       @open-manual="manualOpen = true"
+      @share="handleShare"
     />
 
     <CitySearchModal
       :open="searchOpen"
+      :locale="locale"
       :saved-cities="savedCities"
       :active-city="activeCity"
       @close="searchOpen = false"
@@ -269,6 +387,7 @@ onMounted(async () => {
 
     <ManualDrawer
       :open="manualOpen"
+      :locale="locale"
       :mode="mode"
       :weather="activeWeather"
       :units="units"
@@ -279,6 +398,7 @@ onMounted(async () => {
       :reduced-motion="reducedMotion"
       :parallax-enabled="parallaxEnabled"
       @close="manualOpen = false"
+      @update:locale="setLocale"
       @update:mode="mode = $event"
       @update:weather="handleManualPatch"
       @select-backdrop="loadBackdrop"

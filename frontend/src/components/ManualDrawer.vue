@@ -2,15 +2,27 @@
 import type {
   ActivityDefinition,
   BackdropDefinition,
+  Locale,
   Season,
   UnitSystem,
   WeatherCondition,
   WeatherState
 } from '../types';
 import { formatClock, formatTemperature, formatWindSpeed } from '../engine/units';
+import {
+  LOCALE_NATIVE_NAMES,
+  SUPPORTED_LOCALES,
+  translate,
+  translateActivityName,
+  translateBackdropName,
+  translateCondition,
+  translateSeason,
+  type MessageKey
+} from '../i18n';
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
+  locale: Locale;
   mode: 'live' | 'manual';
   weather: WeatherState;
   units: UnitSystem;
@@ -24,6 +36,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void;
+  (e: 'update:locale', locale: Locale): void;
   (e: 'update:mode', mode: 'live' | 'manual'): void;
   (e: 'update:weather', patch: Partial<WeatherState>): void;
   (e: 'select-backdrop', id: string): void;
@@ -32,6 +45,8 @@ const emit = defineEmits<{
   (e: 'update:reduced-motion', value: boolean): void;
   (e: 'update:parallax-enabled', value: boolean): void;
 }>();
+
+const t = (key: MessageKey) => translate(props.locale, key);
 
 const CONDITIONS: WeatherCondition[] = [
   'clear',
@@ -51,10 +66,10 @@ function patch(update: Partial<WeatherState>) {
 </script>
 
 <template>
-  <aside v-if="open" class="drawer" role="dialog" aria-label="Scene and weather controls">
+  <aside v-if="open" class="drawer" role="dialog" :aria-label="t('drawer.dialogLabel')">
     <div class="drawer-header">
-      <h2>Controls</h2>
-      <button type="button" class="pill-btn" @click="emit('close')">Close</button>
+      <h2>{{ t('drawer.title') }}</h2>
+      <button type="button" class="pill-btn" @click="emit('close')">{{ t('drawer.close') }}</button>
     </div>
 
     <div class="segmented">
@@ -63,29 +78,29 @@ function patch(update: Partial<WeatherState>) {
         :class="{ active: mode === 'live' }"
         @click="emit('update:mode', 'live'); emit('select-activity-override', null)"
       >
-        Live Weather
+        {{ t('drawer.liveWeather') }}
       </button>
       <button type="button" :class="{ active: mode === 'manual' }" @click="emit('update:mode', 'manual')">
-        Manual Mode
+        {{ t('drawer.manualMode') }}
       </button>
     </div>
 
     <section class="section">
-      <h3>Mood Presets</h3>
+      <h3>{{ t('drawer.moodPresets') }}</h3>
       <div class="preset-grid">
-        <button type="button" class="pill-btn" @click="emit('apply-preset', 'dusk')">Golden Dusk</button>
-        <button type="button" class="pill-btn" @click="emit('apply-preset', 'sunny')">Sunny Day</button>
-        <button type="button" class="pill-btn" @click="emit('apply-preset', 'rain')">Rainy Day</button>
-        <button type="button" class="pill-btn" @click="emit('apply-preset', 'snow')">Snowy Winter</button>
-        <button type="button" class="pill-btn" @click="emit('apply-preset', 'storm')">Storm Watch</button>
-        <button type="button" class="pill-btn" @click="emit('apply-preset', 'night')">Cozy Night</button>
+        <button type="button" class="pill-btn" @click="emit('apply-preset', 'dusk')">{{ t('drawer.presetDusk') }}</button>
+        <button type="button" class="pill-btn" @click="emit('apply-preset', 'sunny')">{{ t('drawer.presetSunny') }}</button>
+        <button type="button" class="pill-btn" @click="emit('apply-preset', 'rain')">{{ t('drawer.presetRain') }}</button>
+        <button type="button" class="pill-btn" @click="emit('apply-preset', 'snow')">{{ t('drawer.presetSnow') }}</button>
+        <button type="button" class="pill-btn" @click="emit('apply-preset', 'storm')">{{ t('drawer.presetStorm') }}</button>
+        <button type="button" class="pill-btn" @click="emit('apply-preset', 'night')">{{ t('drawer.presetNight') }}</button>
       </div>
     </section>
 
     <section class="section">
-      <h3>Backdrop &amp; Activity</h3>
+      <h3>{{ t('drawer.backdropAndActivity') }}</h3>
       <label class="field">
-        <span>Backdrop</span>
+        <span>{{ t('drawer.backdrop') }}</span>
         <select
           id="manual-backdrop-select"
           name="manualBackdrop"
@@ -93,12 +108,12 @@ function patch(update: Partial<WeatherState>) {
           :value="selectedBackdropId"
           @change="emit('select-backdrop', ($event.target as HTMLSelectElement).value)"
         >
-          <option v-for="b in backdrops" :key="b.id" :value="b.id">{{ b.name }}</option>
+          <option v-for="b in backdrops" :key="b.id" :value="b.id">{{ translateBackdropName(locale, b.id, b.name) }}</option>
         </select>
       </label>
 
       <label class="field">
-        <span>Activity</span>
+        <span>{{ t('drawer.activity') }}</span>
         <select
           id="manual-activity-select"
           name="manualActivity"
@@ -106,21 +121,23 @@ function patch(update: Partial<WeatherState>) {
           :value="selectedActivityOverrideId ?? 'auto'"
           @change="emit('select-activity-override', ($event.target as HTMLSelectElement).value === 'auto' ? null : ($event.target as HTMLSelectElement).value)"
         >
-          <option value="auto">Auto (match weather)</option>
-          <option v-for="a in activities" :key="a.id" :value="a.id">{{ a.name }}</option>
+          <option value="auto">{{ t('drawer.activityAuto') }}</option>
+          <option v-for="a in activities" :key="a.id" :value="a.id">{{ translateActivityName(locale, a.id, a.name) }}</option>
         </select>
       </label>
     </section>
 
     <section class="section">
-      <h3>Manual Environment</h3>
+      <h3>{{ t('drawer.manualEnvironment') }}</h3>
 
       <label class="slider-field">
         <div class="row">
-          <span>Time of Day</span>
+          <span>{{ t('drawer.timeOfDay') }}</span>
           <strong>{{ formatClock(weather.timeOfDay, units) }}</strong>
         </div>
         <input
+          id="manual-time-range"
+          name="manualTime"
           type="range"
           min="0"
           max="24"
@@ -132,10 +149,12 @@ function patch(update: Partial<WeatherState>) {
 
       <label class="slider-field">
         <div class="row">
-          <span>Temperature</span>
+          <span>{{ t('drawer.temperature') }}</span>
           <strong>{{ formatTemperature(weather.temperatureC, units) }}</strong>
         </div>
         <input
+          id="manual-temp-range"
+          name="manualTemp"
           type="range"
           min="-25"
           max="40"
@@ -147,10 +166,12 @@ function patch(update: Partial<WeatherState>) {
 
       <label class="slider-field">
         <div class="row">
-          <span>Wind Speed</span>
+          <span>{{ t('drawer.windSpeed') }}</span>
           <strong>{{ formatWindSpeed(weather.windSpeedMs, units) }}</strong>
         </div>
         <input
+          id="manual-wind-range"
+          name="manualWind"
           type="range"
           min="0"
           max="25"
@@ -162,10 +183,12 @@ function patch(update: Partial<WeatherState>) {
 
       <label class="slider-field">
         <div class="row">
-          <span>Precipitation</span>
+          <span>{{ t('drawer.precipitation') }}</span>
           <strong>{{ Math.round(weather.precipitationIntensity * 100) }}%</strong>
         </div>
         <input
+          id="manual-precip-range"
+          name="manualPrecip"
           type="range"
           min="0"
           max="1"
@@ -177,10 +200,12 @@ function patch(update: Partial<WeatherState>) {
 
       <label class="slider-field">
         <div class="row">
-          <span>Cloud Cover</span>
+          <span>{{ t('drawer.cloudCover') }}</span>
           <strong>{{ Math.round(weather.cloudCover * 100) }}%</strong>
         </div>
         <input
+          id="manual-cloud-range"
+          name="manualCloud"
           type="range"
           min="0"
           max="1"
@@ -191,7 +216,7 @@ function patch(update: Partial<WeatherState>) {
       </label>
 
       <label class="field">
-        <span>Condition</span>
+        <span>{{ t('drawer.condition') }}</span>
         <select
           id="manual-condition-select"
           name="manualCondition"
@@ -199,12 +224,12 @@ function patch(update: Partial<WeatherState>) {
           :value="weather.condition"
           @change="patch({ condition: ($event.target as HTMLSelectElement).value as WeatherCondition })"
         >
-          <option v-for="c in CONDITIONS" :key="c" :value="c">{{ c }}</option>
+          <option v-for="c in CONDITIONS" :key="c" :value="c">{{ translateCondition(locale, c) }}</option>
         </select>
       </label>
 
       <label class="field">
-        <span>Season</span>
+        <span>{{ t('drawer.season') }}</span>
         <select
           id="manual-season-select"
           name="manualSeason"
@@ -212,27 +237,44 @@ function patch(update: Partial<WeatherState>) {
           :value="weather.season"
           @change="patch({ season: ($event.target as HTMLSelectElement).value as Season })"
         >
-          <option v-for="s in SEASONS" :key="s" :value="s">{{ s }}</option>
+          <option v-for="s in SEASONS" :key="s" :value="s">{{ translateSeason(locale, s) }}</option>
         </select>
       </label>
     </section>
 
     <section class="section toggles">
+      <label class="field">
+        <span>{{ t('drawer.language') }}</span>
+        <select
+          id="manual-language-select"
+          name="manualLanguage"
+          class="select-input"
+          :value="locale"
+          @change="emit('update:locale', ($event.target as HTMLSelectElement).value as Locale)"
+        >
+          <option v-for="code in SUPPORTED_LOCALES" :key="code" :value="code">{{ LOCALE_NATIVE_NAMES[code] }}</option>
+        </select>
+      </label>
+
       <label class="toggle-row">
         <input
+          id="manual-parallax-toggle"
+          name="manualParallax"
           type="checkbox"
           :checked="parallaxEnabled"
           @change="emit('update:parallax-enabled', ($event.target as HTMLInputElement).checked)"
         />
-        <span>Pointer parallax</span>
+        <span>{{ t('drawer.pointerParallax') }}</span>
       </label>
       <label class="toggle-row">
         <input
+          id="manual-reduced-motion-toggle"
+          name="manualReducedMotion"
           type="checkbox"
           :checked="reducedMotion"
           @change="emit('update:reduced-motion', ($event.target as HTMLInputElement).checked)"
         />
-        <span>Reduce motion</span>
+        <span>{{ t('drawer.reduceMotion') }}</span>
       </label>
     </section>
   </aside>
