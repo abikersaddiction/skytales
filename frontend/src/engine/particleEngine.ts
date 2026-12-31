@@ -102,6 +102,13 @@ export function createParticleController(
     wobble: Math.random() * Math.PI * 2
   }));
 
+  const sunlitMotes = Array.from({ length: 20 }, () => ({
+    x: 80 + Math.random() * 1760,
+    y: 580 + Math.random() * 440,
+    r: 1.8 + Math.random() * 0.8,
+    wobble: Math.random() * Math.PI * 2
+  }));
+
   const embers: Ember[] = Array.from({ length: 28 }, () => ({
     x: 1068 + Math.random() * 88,
     y: 760 + Math.random() * 85,
@@ -357,17 +364,21 @@ export function createParticleController(
         }
 
         if (hasLakeWater && condition === 'clear' && currentState.sunbeamOpacity > 0.25) {
-          for (let i = 0; i < 24; i++) {
-            const p = frontFlakes[i];
-            const a = 0.16 + 0.18 * Math.sin(tick + p.wobble);
+          for (let i = 0; i < sunlitMotes.length; i++) {
+            const m = sunlitMotes[i];
+            const edgeFade = Math.max(0, Math.min(1, (m.y - 560) / 70, (1030 - m.y) / 60));
+            const a = (0.16 + 0.18 * Math.sin(tick + m.wobble)) * edgeFade;
             fCtx.fillStyle = `rgba(255, 245, 200, ${a.toFixed(2)})`;
             fCtx.beginPath();
-            fCtx.arc(p.x, p.y, 2.4 + (i % 2), 0, Math.PI * 2);
+            fCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
             fCtx.fill();
             if (!reducedMotion) {
-              p.x += Math.sin(tick * 0.6 + p.wobble) * 0.35;
-              p.y -= 0.22;
-              if (p.y < -12) p.y = frontWeatherCanvas.height + 12;
+              m.x += Math.sin(tick * 0.6 + m.wobble) * 0.35;
+              m.y -= 0.22;
+              if (m.y < 560) {
+                m.y = 1020;
+                m.x = 80 + Math.random() * 1760;
+              }
             }
           }
         }

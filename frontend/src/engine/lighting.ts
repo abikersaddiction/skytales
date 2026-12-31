@@ -476,13 +476,15 @@ export function computeLighting(
           ? 0.35
           : 1.0;
 
-  const starsOpacity = isNight
-    ? weather.condition === 'clear' || weather.condition === 'partly-cloudy'
-      ? 0.95
-      : 0.25
-    : sunAltitudeDeg < 4
-      ? 0.28
-      : 0;
+  const nightStarDepth =
+    sunAltitudeDeg < -2 ? Math.min(1, (-2 - sunAltitudeDeg) / 6) : 0;
+  const weatherStarClarity =
+    weather.condition === 'clear'
+      ? 1
+      : weather.condition === 'partly-cloudy'
+        ? Math.max(0.25, 1 - weather.cloudCover * 0.7)
+        : 0;
+  const starsOpacity = Number((nightStarDepth * weatherStarClarity * 0.95).toFixed(3));
 
   const weatherDark =
     weather.condition === 'rain' ||

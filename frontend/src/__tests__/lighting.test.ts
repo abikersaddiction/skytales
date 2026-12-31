@@ -63,4 +63,39 @@ describe('lighting', () => {
     expect(night.starsOpacity).toBeGreaterThan(0.9);
     expect(night.expression).toBe('sleepy');
   });
+
+  it('hides stars during daytime and low positive sun altitudes', () => {
+    const lowSun = computeLighting(
+      sampleBackdrop,
+      null,
+      { temperatureC: 18, condition: 'clear', precipitationIntensity: 0, cloudCover: 0.1, windSpeedMs: 2, windDirection: 1, timeOfDay: 13, season: 'summer' },
+      2
+    );
+    expect(lowSun.starsOpacity).toBe(0);
+  });
+
+  it('hides stars on overcast or precipitating nights and dims them when partly cloudy', () => {
+    const baseNight = {
+      temperatureC: 4,
+      precipitationIntensity: 0,
+      cloudCover: 0.1,
+      windSpeedMs: 2,
+      windDirection: 1,
+      timeOfDay: 23,
+      season: 'winter' as const
+    };
+    const clear = computeLighting(sampleBackdrop, null, { ...baseNight, condition: 'clear' }, -30);
+    const partly = computeLighting(sampleBackdrop, null, { ...baseNight, condition: 'partly-cloudy', cloudCover: 0.6 }, -30);
+    const cloudy = computeLighting(sampleBackdrop, null, { ...baseNight, condition: 'cloudy', cloudCover: 0.9 }, -30);
+    const rain = computeLighting(sampleBackdrop, null, { ...baseNight, condition: 'rain', precipitationIntensity: 0.7, cloudCover: 0.95 }, -30);
+    const storm = computeLighting(sampleBackdrop, null, { ...baseNight, condition: 'storm', precipitationIntensity: 0.9, cloudCover: 0.98 }, -30);
+    const snow = computeLighting(sampleBackdrop, null, { ...baseNight, condition: 'snow', precipitationIntensity: 0.7, cloudCover: 0.85 }, -30);
+
+    expect(partly.starsOpacity).toBeGreaterThan(0);
+    expect(partly.starsOpacity).toBeLessThan(clear.starsOpacity);
+    expect(cloudy.starsOpacity).toBe(0);
+    expect(rain.starsOpacity).toBe(0);
+    expect(storm.starsOpacity).toBe(0);
+    expect(snow.starsOpacity).toBe(0);
+  });
 });

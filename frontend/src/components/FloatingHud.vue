@@ -177,7 +177,7 @@ const activeActivityName = computed(() =>
           <span class="hud-glass hud-scene-pill">
             {{ activeBackdropName }}<template v-if="activeActivityName"> · {{ activeActivityName }}</template>
           </span>
-          <span class="hud-attribution">
+          <span class="hud-glass hud-attribution">
             {{ attributionWeather }} · {{ attributionGeocoding }}
           </span>
         </div>
@@ -363,9 +363,11 @@ const activeActivityName = computed(() =>
 
 .hud-attribution {
   pointer-events: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
   font-size: 0.68rem;
-  color: rgba(244, 247, 251, 0.78);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  color: rgba(244, 247, 251, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 @media (max-width: 640px) {
@@ -374,6 +376,7 @@ const activeActivityName = computed(() =>
   }
   .hud-attribution {
     font-size: 0.62rem;
+    padding: 4px 10px;
   }
 }
 </style>
