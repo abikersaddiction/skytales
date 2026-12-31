@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type {
   ActivityDefinition,
   ApiWeatherPoint,
@@ -49,6 +49,10 @@ const offlineNotice = ref<string | null>(null);
 const searchOpen = ref(false);
 const manualOpen = ref(false);
 const parallaxEnabled = ref(true);
+
+const LIVE_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+let lastWeatherFetchAtMs = 0;
+let refreshIntervalHandle: number | null = null;
 
 const manualWeather = ref<WeatherState>({
   temperatureC: 14,
@@ -139,20 +143,35 @@ async function loadBackdrop(id: string) {
   }
 }
 
-async function loadWeatherForCity(city: LocationEntry) {
-  offlineNotice.value = null;
-  scrubberIndex.value = 0;
+async function loadWeatherForCity(city: LocationEntry, options?: { background?: boolean }) {
+  const isBackground = Boolean(options?.background);
+  if (!isBackground) {
+    offlineNotice.value = null;
+    scrubberIndex.value = 0;
+  }
   try {
     const resp = await fetchWeather(city.latitude, city.longitude);
     weatherResponse.value = resp;
-    if (mode.value === 'live') {
-      offlineNotice.value = null;
+    lastWeatherFetchAtMs = Date.now();
+    offlineNotice.value = null;
+    if (scrubberIndex.value >= timelinePoints.value.length) {
+      scrubberIndex.value = 0;
     }
   } catch {
+    if (isBackground && weatherResponse.value) {
+      return;
+    }
     weatherResponse.value = null;
     mode.value = 'manual';
     offlineNotice.value = 'Live weather unavailable — switched to Manual Mode.';
   }
+}
+
+function maybeRefreshLiveWeather() {
+  if (mode.value !== 'live') return;
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+  if (Date.now() - lastWeatherFetchAtMs < LIVE_REFRESH_INTERVAL_MS) return;
+  void loadWeatherForCity(activeCity.value, { background: true });
 }
 
 function handleSelectCity(city: LocationEntry) {
@@ -219,6 +238,16 @@ onMounted(async () => {
     console.error('Failed to load backdrops catalog:', err);
   }
   await loadWeatherForCity(activeCity.value);
+  refreshIntervalHandle = window.setInterval(maybeRefreshLiveWeather, LIVE_REFRESH_INTERVAL_MS);
+  document.addEventListener('visibilitychange', maybeRefreshLiveWeather);
+});
+
+onBeforeUnmount(() => {
+  if (refreshIntervalHandle !== null) {
+    window.clearInterval(refreshIntervalHandle);
+    refreshIntervalHandle = null;
+  }
+  document.removeEventListener('visibilitychange', maybeRefreshLiveWeather);
 });
 </script>
 
