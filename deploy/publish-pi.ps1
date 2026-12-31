@@ -7,6 +7,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+$winTar = Join-Path $env:SystemRoot "System32\tar.exe"
+$tarExe = if (Test-Path $winTar) { $winTar } else { "tar" }
+$winScp = Join-Path $env:SystemRoot "System32\OpenSSH\scp.exe"
+$scpExe = if (Test-Path $winScp) { $winScp } else { "scp" }
+$winSsh = Join-Path $env:SystemRoot "System32\OpenSSH\ssh.exe"
+$sshExe = if (Test-Path $winSsh) { $winSsh } else { "ssh" }
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $frontendDir = Join-Path $repoRoot "frontend"
 $apiProject = Join-Path $repoRoot "backend\Skytales.Api\Skytales.Api.csproj"
@@ -31,11 +38,11 @@ try {
     Copy-Item -Path (Join-Path $frontendDir "dist\*") -Destination $webOut -Recurse -Force
 
     $archivePath = Join-Path $stagingDir "skytales-bundle.tar.gz"
-    tar -czf $archivePath -C $stagingDir api www
+    & $tarExe -czf $archivePath -C $stagingDir api www
     if ($LASTEXITCODE -ne 0) { throw "Packaging failed." }
 
     Write-Host "Uploading bundle to $TargetHost..."
-    scp $archivePath "${TargetHost}:/tmp/skytales-bundle.tar.gz"
+    & $scpExe $archivePath "${TargetHost}:/tmp/skytales-bundle.tar.gz"
     if ($LASTEXITCODE -ne 0) { throw "Upload failed." }
 
     $remoteScript = @'
@@ -63,7 +70,7 @@ sudo journalctl -u skytales-api -n 30 --no-pager
 exit 1
 '@
 
-    $remoteScript | ssh $TargetHost "tr -d '\r' | bash -s"
+    $remoteScript | & $sshExe $TargetHost "tr -d '\r' | bash -s"
     if ($LASTEXITCODE -ne 0) { throw "Remote deployment failed." }
 
     Write-Host "Deployment succeeded."
