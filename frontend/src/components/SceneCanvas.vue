@@ -40,6 +40,10 @@ const effectiveViewBox = computed(() => {
   return `0 0 ${vp.width} ${vp.height}`;
 });
 
+const effectivePreserveAspectRatio = computed(() =>
+  isMobilePortrait.value ? 'xMidYMid meet' : 'xMidYMid slice'
+);
+
 // Merge backdrop and activity layers, allowing activity foreground-frame to override backdrop foreground-frame.
 const composedLayers = computed(() => {
   if (!props.backdrop) return [];
@@ -124,65 +128,73 @@ function syncDynamicSvgElements() {
   const ledHalo = stage.querySelector<SVGElement>('#byte-led-halo');
   if (ledHalo) ledHalo.style.opacity = String(light.isNight ? 0.58 : 0.34);
 
-  // Sync Byte's LED eyes & mouth expression (supports Golden Master v7 + future activities)
-  const eyeL = stage.querySelector<SVGElement>('#eye-left');
-  const eyeR = stage.querySelector<SVGElement>('#eye-right');
-  const mouth = stage.querySelector<SVGElement>('#byte-mouth');
-  if (eyeL && eyeR) {
+  // Sync Byte's LED eyes & mouth expression relative to the active activity's own visor coordinates.
+  const eyeScaleMap: Record<string, number> = {
+    sleepy: 0.38,
+    calm: 0.82,
+    excited: 1.04,
+    surprised: 0.92,
+    happy: 1.0
+  };
+  const scale = eyeScaleMap[light.expression] ?? 1.0;
+
+  stage.querySelectorAll<SVGElement>('#eye-left, #eye-right').forEach((eye) => {
+    if (!eye.dataset.baseY) {
+      eye.dataset.baseY = eye.getAttribute('y') ?? '0';
+      eye.dataset.baseH = eye.getAttribute('height') ?? '60';
+      eye.dataset.baseRx = eye.getAttribute('rx') ?? '16';
+    }
+    const baseY = parseFloat(eye.dataset.baseY ?? '0');
+    const baseH = parseFloat(eye.dataset.baseH ?? '60');
+    const baseRx = parseFloat(eye.dataset.baseRx ?? '16');
+    const centerY = baseY + baseH / 2;
+
     if (blinkClosed.value) {
-      eyeL.setAttribute('y', '422');
-      eyeL.setAttribute('height', '9');
-      eyeL.setAttribute('rx', '4.5');
-      eyeR.setAttribute('y', '422');
-      eyeR.setAttribute('height', '9');
-      eyeR.setAttribute('rx', '4.5');
-    } else if (light.expression === 'sleepy') {
-      eyeL.setAttribute('y', '418');
-      eyeL.setAttribute('height', '26');
-      eyeL.setAttribute('rx', '13');
-      eyeR.setAttribute('y', '418');
-      eyeR.setAttribute('height', '26');
-      eyeR.setAttribute('rx', '13');
-      mouth?.setAttribute('d', 'M 636,496 Q 674,514 712,496');
-    } else if (light.expression === 'calm') {
-      eyeL.setAttribute('y', '396');
-      eyeL.setAttribute('height', '58');
-      eyeL.setAttribute('rx', '20');
-      eyeR.setAttribute('y', '396');
-      eyeR.setAttribute('height', '58');
-      eyeR.setAttribute('rx', '20');
-      mouth?.setAttribute('d', 'M 632,494 Q 674,518 716,494');
-    } else if (light.expression === 'excited') {
-      eyeL.setAttribute('y', '382');
-      eyeL.setAttribute('height', '78');
-      eyeL.setAttribute('rx', '20');
-      eyeR.setAttribute('y', '382');
-      eyeR.setAttribute('height', '78');
-      eyeR.setAttribute('rx', '20');
-      mouth?.setAttribute('d', 'M 620,488 Q 674,540 728,488');
-    } else if (light.expression === 'surprised') {
-      eyeL.setAttribute('y', '386');
-      eyeL.setAttribute('height', '64');
-      eyeL.setAttribute('rx', '20');
-      eyeR.setAttribute('y', '386');
-      eyeR.setAttribute('height', '64');
-      eyeR.setAttribute('rx', '20');
-      mouth?.setAttribute('d', 'M 654,504 Q 674,486 694,504 Q 674,522 654,504');
+      const h = Math.min(8, baseH);
+      eye.setAttribute('y', (centerY - h / 2).toFixed(1));
+      eye.setAttribute('height', h.toFixed(1));
+      eye.setAttribute('rx', (h / 2).toFixed(1));
     } else {
-      eyeL.setAttribute('y', '388');
-      eyeL.setAttribute('height', '70');
-      eyeL.setAttribute('rx', '20');
-      eyeR.setAttribute('y', '388');
-      eyeR.setAttribute('height', '70');
-      eyeR.setAttribute('rx', '20');
-      mouth?.setAttribute('d', 'M 628,492 Q 674,530 720,492');
+      const h = Math.max(8, baseH * scale);
+      eye.setAttribute('y', (centerY - h / 2).toFixed(1));
+      eye.setAttribute('height', h.toFixed(1));
+      eye.setAttribute('rx', Math.min(baseRx, h / 2).toFixed(1));
+    }
+  });
+
+  const mouth = stage.querySelector<SVGElement>('#byte-mouth');
+  if (mouth) {
+    if (!mouth.dataset.baseD) {
+      mouth.dataset.baseD = mouth.getAttribute('d') ?? '';
+    }
+    const baseD = mouth.dataset.baseD ?? '';
+    if (baseD.includes('674,')) {
+      const cityMouths: Record<string, string> = {
+        sleepy: 'M 636,496 Q 674,514 712,496',
+        calm: 'M 632,494 Q 674,518 716,494',
+        excited: 'M 620,488 Q 674,540 728,488',
+        surprised: 'M 654,504 Q 674,486 694,504 Q 674,522 654,504',
+        happy: 'M 628,492 Q 674,530 720,492'
+      };
+      mouth.setAttribute('d', cityMouths[light.expression] ?? baseD);
+    } else if (baseD.includes('960,')) {
+      const meadowMouths: Record<string, string> = {
+        sleepy: 'M 928,628 Q 960,642 992,628',
+        calm: 'M 926,626 Q 960,646 994,626',
+        excited: 'M 918,622 Q 960,660 1002,622',
+        surprised: 'M 944,632 Q 960,616 976,632 Q 960,648 944,632',
+        happy: 'M 922,626 Q 960,656 998,626'
+      };
+      mouth.setAttribute('d', meadowMouths[light.expression] ?? baseD);
+    } else {
+      mouth.setAttribute('d', baseD);
     }
   }
 
-  // Enforce mobile safeZone viewBox on dynamically injected SVG elements
+  // Enforce mobile safeZone viewBox and aspect-ratio fit on dynamically injected SVG elements
   stage.querySelectorAll<SVGSVGElement>('.injected-layer-svg svg').forEach((svg) => {
     svg.setAttribute('viewBox', effectiveViewBox.value);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('preserveAspectRatio', effectivePreserveAspectRatio.value);
   });
 }
 
@@ -207,7 +219,7 @@ function scheduleBlink() {
 }
 
 watch(
-  [lighting, composedLayers, effectiveViewBox],
+  [lighting, composedLayers, effectiveViewBox, effectivePreserveAspectRatio],
   () => {
     requestAnimationFrame(syncDynamicSvgElements);
   },
@@ -264,14 +276,14 @@ onBeforeUnmount(() => {
   <div
     ref="stageRef"
     class="scene-stage"
-    :class="{ 'reduced-motion': reducedMotion }"
+    :class="{ 'reduced-motion': reducedMotion, 'is-mobile-portrait': isMobilePortrait }"
     :style="lighting?.cssVars"
     @pointermove="handlePointerMove"
     @pointerleave="handlePointerLeave"
   >
     <!-- Layer 0: Procedural Skybox -->
     <div class="scene-layer" :style="{ zIndex: 0, ...layerTransformStyle(0.04) }">
-      <svg class="stage-svg" :viewBox="effectiveViewBox" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <svg class="stage-svg" :viewBox="effectiveViewBox" :preserveAspectRatio="effectivePreserveAspectRatio" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="st-skyGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" :stop-color="lighting?.skyStops[0] ?? '#2B425E'" />
@@ -301,6 +313,10 @@ onBeforeUnmount(() => {
           <clipPath v-if="windowCutoutPoints" id="st-windowClip">
             <polygon :points="windowCutoutPoints" />
           </clipPath>
+          <mask id="st-moonMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
+            <rect x="-90" y="-90" width="180" height="180" fill="#ffffff" />
+            <circle :cx="moonShadowOffsetX" cy="-16" r="56" fill="#000000" />
+          </mask>
         </defs>
 
         <rect width="1920" height="1080" fill="url(#st-skyGrad)" />
@@ -325,16 +341,16 @@ onBeforeUnmount(() => {
         </g>
 
         <g :transform="`translate(${(lighting?.celestialX ?? 1418).toFixed(1)}, ${(lighting?.celestialY ?? 424).toFixed(1)})`">
-          <circle cx="0" cy="0" r="260" fill="url(#st-sunHalo)" />
-          <circle cx="0" cy="0" r="68" :fill="lighting?.sunColor ?? '#FFF7CE'" filter="url(#st-celestialBloom)" />
-          <circle
-            v-if="lighting?.isNight"
-            :cx="moonShadowOffsetX"
-            cy="-16"
-            r="56"
-            :fill="lighting?.skyStops[1] ?? '#182740'"
-            style="transition: opacity 0.4s ease;"
-          />
+          <circle cx="0" cy="0" r="260" fill="url(#st-sunHalo)" :opacity="lighting?.isNight ? 0.36 : 1" />
+          <g filter="url(#st-celestialBloom)">
+            <circle
+              cx="0"
+              cy="0"
+              r="68"
+              :fill="lighting?.sunColor ?? '#FFF7CE'"
+              :mask="lighting?.isNight ? 'url(#st-moonMask)' : undefined"
+            />
+          </g>
         </g>
 
         <g :opacity="lighting?.cloudOpacity ?? 0.85" style="transition: opacity 0.4s ease;">
@@ -373,7 +389,7 @@ onBeforeUnmount(() => {
       <svg
         class="stage-svg"
         :viewBox="effectiveViewBox"
-        preserveAspectRatio="xMidYMid slice"
+        :preserveAspectRatio="effectivePreserveAspectRatio"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs v-if="windowCutoutPoints">
@@ -425,6 +441,15 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: #1B2736;
   user-select: none;
+}
+
+.scene-stage.is-mobile-portrait {
+  background: linear-gradient(
+    180deg,
+    var(--sky-top, #1B2736) 0%,
+    var(--shadow, #1B2736) 52%,
+    var(--outline-color, #111A28) 100%
+  );
 }
 
 .scene-layer {

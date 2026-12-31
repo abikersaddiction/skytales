@@ -74,6 +74,8 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
         <div class="hud-actions">
           <select
             v-if="backdrops.length > 1"
+            id="backdrop-select"
+            name="backdrop"
             class="hud-glass hud-select"
             :value="backdrop?.id"
             aria-label="Select backdrop"
@@ -108,6 +110,8 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
         <div v-if="mode === 'live' && hourlyCount > 1" class="hud-glass hud-scrubber">
           <span class="hud-scrubber-label">{{ forecastLabel }}</span>
           <input
+            id="forecast-scrubber"
+            name="forecastHour"
             type="range"
             min="0"
             :max="hourlyCount - 1"

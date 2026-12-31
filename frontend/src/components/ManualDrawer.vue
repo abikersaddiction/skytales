@@ -87,6 +87,8 @@ function patch(update: Partial<WeatherState>) {
       <label class="field">
         <span>Backdrop</span>
         <select
+          id="manual-backdrop-select"
+          name="manualBackdrop"
           class="select-input"
           :value="selectedBackdropId"
           @change="emit('select-backdrop', ($event.target as HTMLSelectElement).value)"
@@ -98,6 +100,8 @@ function patch(update: Partial<WeatherState>) {
       <label class="field">
         <span>Activity</span>
         <select
+          id="manual-activity-select"
+          name="manualActivity"
           class="select-input"
           :value="selectedActivityOverrideId ?? 'auto'"
           @change="emit('select-activity-override', ($event.target as HTMLSelectElement).value === 'auto' ? null : ($event.target as HTMLSelectElement).value)"
@@ -189,6 +193,8 @@ function patch(update: Partial<WeatherState>) {
       <label class="field">
         <span>Condition</span>
         <select
+          id="manual-condition-select"
+          name="manualCondition"
           class="select-input"
           :value="weather.condition"
           @change="patch({ condition: ($event.target as HTMLSelectElement).value as WeatherCondition })"
@@ -200,6 +206,8 @@ function patch(update: Partial<WeatherState>) {
       <label class="field">
         <span>Season</span>
         <select
+          id="manual-season-select"
+          name="manualSeason"
           class="select-input"
           :value="weather.season"
           @change="patch({ season: ($event.target as HTMLSelectElement).value as Season })"
