@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
     <div class="scene-layer" :style="{ zIndex: 0, ...layerTransformStyle(0.04) }">
       <svg class="stage-svg" :viewBox="effectiveViewBox" :preserveAspectRatio="effectivePreserveAspectRatio" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="st-skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="st-skyGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1080">
             <stop offset="0%" :stop-color="lighting?.skyStops[0] ?? '#2B425E'" />
             <stop offset="46%" :stop-color="lighting?.skyStops[1] ?? '#8B7D6B'" />
             <stop offset="74%" :stop-color="lighting?.skyStops[2] ?? '#F6B966'" />
@@ -389,6 +389,20 @@ onBeforeUnmount(() => {
           <circle cx="1192" cy="240" r="1.4" />
           <circle cx="1062" cy="260" r="1.6" />
           <circle cx="1790" cy="160" r="2.0" />
+        </g>
+
+        <g v-if="(lighting?.starsOpacity ?? 0) > 0.01" fill="url(#st-skyGrad)">
+          <g class="cloud-drift-slow">
+            <path d="M 180 240 Q 240 190 320 212 Q 390 164 472 198 Q 530 182 560 240 Z" />
+            <path d="M 960 250 Q 1005 202 1085 218 Q 1140 168 1228 198 Q 1295 178 1345 218 Q 1390 215 1412 250 Z" />
+          </g>
+          <g class="cloud-drift-med">
+            <path d="M 590 210 Q 650 155 735 174 Q 805 130 885 168 Q 925 166 955 210 Z" />
+            <path d="M 1310 198 Q 1368 138 1455 158 Q 1525 98 1622 134 Q 1692 106 1756 158 Q 1800 156 1824 198 Z" />
+          </g>
+          <g class="cloud-drift-slow">
+            <path d="M 1030 338 Q 1078 308 1138 318 Q 1178 292 1228 316 Q 1265 314 1292 338 Z" />
+          </g>
         </g>
 
         <g
