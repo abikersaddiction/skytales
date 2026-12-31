@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { ActivityDefinition, BackdropDefinition, LocationEntry, UnitSystem, WeatherState } from '../types';
+import type { ActivityDefinition, BackdropDefinition, Locale, LocationEntry, UnitSystem, WeatherState } from '../types';
 import { formatClock, formatConditionLabel, formatTemperature, formatWindSpeed } from '../engine/units';
+import {
+  LOCALE_SHORT_LABELS,
+  SUPPORTED_LOCALES,
+  translate,
+  translateActivityName,
+  translateBackdropName,
+  type MessageKey
+} from '../i18n';
 
 const props = defineProps<{
   city: LocationEntry;
   weather: WeatherState;
   units: UnitSystem;
+  locale: Locale;
   mode: 'live' | 'manual';
   isStale: boolean;
   offlineNotice: string | null;
@@ -23,6 +32,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'open-search'): void;
   (e: 'toggle-units'): void;
+  (e: 'update:locale', locale: Locale): void;
   (e: 'toggle-mode'): void;
   (e: 'select-backdrop', id: string): void;
   (e: 'update:scrubber-index', idx: number): void;
@@ -31,10 +41,17 @@ const emit = defineEmits<{
 
 const hudHidden = ref(false);
 
+const t = (key: MessageKey) => translate(props.locale, key);
 const tempText = computed(() => formatTemperature(props.weather.temperatureC, props.units));
 const windText = computed(() => formatWindSpeed(props.weather.windSpeedMs, props.units));
 const timeText = computed(() => formatClock(props.weather.timeOfDay, props.units));
-const conditionText = computed(() => formatConditionLabel(props.weather.condition));
+const conditionText = computed(() => formatConditionLabel(props.weather.condition, props.locale));
+const activeBackdropName = computed(() =>
+  props.backdrop ? translateBackdropName(props.locale, props.backdrop.id, props.backdrop.name) : t('hud.loading')
+);
+const activeActivityName = computed(() =>
+  props.activity ? translateActivityName(props.locale, props.activity.id, props.activity.name) : null
+);
 </script>
 
 <template>
@@ -44,10 +61,10 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
       v-if="hudHidden"
       type="button"
       class="hud-glass hud-btn hud-reveal"
-      title="Show interface"
+      :title="t('hud.showHudTitle')"
       @click="hudHidden = false"
     >
-      Show HUD
+      {{ t('hud.showHud') }}
     </button>
 
     <template v-else>
@@ -64,7 +81,7 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
           </button>
 
           <div v-if="isStale" class="hud-glass hud-banner hud-banner-warn">
-            Using cached forecast — MET Norway is temporarily unavailable.
+            {{ t('hud.staleBanner') }}
           </div>
           <div v-if="offlineNotice" class="hud-glass hud-banner hud-banner-warn">
             {{ offlineNotice }}
@@ -78,11 +95,24 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
             name="backdrop"
             class="hud-glass hud-select"
             :value="backdrop?.id"
-            aria-label="Select backdrop"
+            :aria-label="t('hud.selectBackdrop')"
             @change="emit('select-backdrop', ($event.target as HTMLSelectElement).value)"
           >
             <option v-for="b in backdrops" :key="b.id" :value="b.id">
-              {{ b.name }}
+              {{ translateBackdropName(locale, b.id, b.name) }}
+            </option>
+          </select>
+
+          <select
+            id="language-select"
+            name="language"
+            class="hud-glass hud-select"
+            :value="locale"
+            :aria-label="t('hud.selectLanguage')"
+            @change="emit('update:locale', ($event.target as HTMLSelectElement).value as Locale)"
+          >
+            <option v-for="code in SUPPORTED_LOCALES" :key="code" :value="code">
+              {{ LOCALE_SHORT_LABELS[code] }}
             </option>
           </select>
 
@@ -96,11 +126,11 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
             :class="{ 'is-active': mode === 'manual' }"
             @click="emit('open-manual')"
           >
-            {{ mode === 'manual' ? 'Manual Mode' : 'Controls' }}
+            {{ mode === 'manual' ? t('hud.manualMode') : t('hud.controls') }}
           </button>
 
-          <button type="button" class="hud-glass hud-btn hud-icon-btn" title="Hide interface" @click="hudHidden = true">
-            Hide
+          <button type="button" class="hud-glass hud-btn hud-icon-btn" :title="t('hud.hideTitle')" @click="hudHidden = true">
+            {{ t('hud.hide') }}
           </button>
         </div>
       </header>
@@ -117,7 +147,7 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
             :max="hourlyCount - 1"
             step="1"
             :value="scrubberIndex"
-            aria-label="Forecast hour scrubber"
+            :aria-label="t('hud.forecastScrubber')"
             class="hud-range"
             @input="emit('update:scrubber-index', Number(($event.target as HTMLInputElement).value))"
           />
@@ -127,13 +157,13 @@ const conditionText = computed(() => formatConditionLabel(props.weather.conditio
             class="hud-reset-btn"
             @click="emit('update:scrubber-index', 0)"
           >
-            Now
+            {{ t('hud.now') }}
           </button>
         </div>
 
         <div class="hud-footer-meta">
           <span class="hud-glass hud-scene-pill">
-            {{ backdrop?.name ?? 'Loading…' }}<template v-if="activity"> · {{ activity.name }}</template>
+            {{ activeBackdropName }}<template v-if="activeActivityName"> · {{ activeActivityName }}</template>
           </span>
           <span class="hud-attribution">
             {{ attributionWeather }} · {{ attributionGeocoding }}

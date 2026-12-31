@@ -20,6 +20,7 @@ import {
 } from './engine/astronomy';
 import { selectMatchingActivity } from './engine/activityMatcher';
 import { formatClock } from './engine/units';
+import { translate, type MessageKey } from './i18n';
 import SceneCanvas from './components/SceneCanvas.vue';
 import FloatingHud from './components/FloatingHud.vue';
 import CitySearchModal from './components/CitySearchModal.vue';
@@ -27,14 +28,18 @@ import ManualDrawer from './components/ManualDrawer.vue';
 
 const {
   units,
+  locale,
   activeCity,
   savedCities,
   selectedBackdropId,
   reducedMotion,
   toggleUnits,
+  setLocale,
   selectCity,
   removeCity
 } = usePreferences();
+
+const t = (key: MessageKey) => translate(locale.value, key);
 
 const backdrops = ref<BackdropDefinition[]>([]);
 const activeBackdrop = ref<BackdropDefinition | null>(null);
@@ -44,7 +49,8 @@ const selectedActivityOverrideId = ref<string | null>(null);
 const mode = ref<'live' | 'manual'>('live');
 const weatherResponse = ref<ApiWeatherResponse | null>(null);
 const scrubberIndex = ref(0);
-const offlineNotice = ref<string | null>(null);
+const offlineNoticeKey = ref<MessageKey | null>(null);
+const offlineNotice = computed(() => (offlineNoticeKey.value ? t(offlineNoticeKey.value) : null));
 
 const searchOpen = ref(false);
 const manualOpen = ref(false);
@@ -127,7 +133,7 @@ const activeActivity = computed<ActivityDefinition | null>(() => {
 });
 
 const forecastLabel = computed(() => {
-  if (scrubberIndex.value === 0) return `Now · ${formatClock(activeWeather.value.timeOfDay, units.value)}`;
+  if (scrubberIndex.value === 0) return `${t('hud.now')} · ${formatClock(activeWeather.value.timeOfDay, units.value)}`;
   return `+${scrubberIndex.value}h · ${formatClock(activeWeather.value.timeOfDay, units.value)}`;
 });
 
@@ -146,14 +152,14 @@ async function loadBackdrop(id: string) {
 async function loadWeatherForCity(city: LocationEntry, options?: { background?: boolean }) {
   const isBackground = Boolean(options?.background);
   if (!isBackground) {
-    offlineNotice.value = null;
+    offlineNoticeKey.value = null;
     scrubberIndex.value = 0;
   }
   try {
     const resp = await fetchWeather(city.latitude, city.longitude);
     weatherResponse.value = resp;
     lastWeatherFetchAtMs = Date.now();
-    offlineNotice.value = null;
+    offlineNoticeKey.value = null;
     if (scrubberIndex.value >= timelinePoints.value.length) {
       scrubberIndex.value = 0;
     }
@@ -163,7 +169,7 @@ async function loadWeatherForCity(city: LocationEntry, options?: { background?: 
     }
     weatherResponse.value = null;
     mode.value = 'manual';
-    offlineNotice.value = 'Live weather unavailable — switched to Manual Mode.';
+    offlineNoticeKey.value = 'hud.offlineManual';
   }
 }
 
@@ -182,13 +188,13 @@ function handleSelectCity(city: LocationEntry) {
 
 function handleGeolocation() {
   if (!navigator.geolocation) {
-    offlineNotice.value = 'Browser geolocation is not available.';
+    offlineNoticeKey.value = 'hud.geoUnavailable';
     return;
   }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       const geoCity: LocationEntry = {
-        name: 'My Location',
+        name: t('hud.myLocation'),
         country: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`,
         latitude: Number(pos.coords.latitude.toFixed(4)),
         longitude: Number(pos.coords.longitude.toFixed(4)),
@@ -197,7 +203,7 @@ function handleGeolocation() {
       handleSelectCity(geoCity);
     },
     () => {
-      offlineNotice.value = 'Location permission denied. Using saved city.';
+      offlineNoticeKey.value = 'hud.geoDenied';
     }
   );
 }
@@ -267,6 +273,7 @@ onBeforeUnmount(() => {
       :city="activeCity"
       :weather="activeWeather"
       :units="units"
+      :locale="locale"
       :mode="mode"
       :is-stale="Boolean(weatherResponse?.isStale)"
       :offline-notice="offlineNotice"
@@ -276,10 +283,11 @@ onBeforeUnmount(() => {
       :scrubber-index="scrubberIndex"
       :hourly-count="timelinePoints.length"
       :forecast-label="forecastLabel"
-      attribution-weather="Weather: MET Norway (CC BY 4.0)"
-      attribution-geocoding="Geocoding: Open-Meteo (CC BY 4.0)"
+      :attribution-weather="t('hud.attributionWeather')"
+      :attribution-geocoding="t('hud.attributionGeocoding')"
       @open-search="searchOpen = true"
       @toggle-units="toggleUnits"
+      @update:locale="setLocale"
       @toggle-mode="mode = mode === 'live' ? 'manual' : 'live'"
       @select-backdrop="loadBackdrop"
       @update:scrubber-index="scrubberIndex = $event"
@@ -288,6 +296,7 @@ onBeforeUnmount(() => {
 
     <CitySearchModal
       :open="searchOpen"
+      :locale="locale"
       :saved-cities="savedCities"
       :active-city="activeCity"
       @close="searchOpen = false"
@@ -298,6 +307,7 @@ onBeforeUnmount(() => {
 
     <ManualDrawer
       :open="manualOpen"
+      :locale="locale"
       :mode="mode"
       :weather="activeWeather"
       :units="units"
@@ -308,6 +318,7 @@ onBeforeUnmount(() => {
       :reduced-motion="reducedMotion"
       :parallax-enabled="parallaxEnabled"
       @close="manualOpen = false"
+      @update:locale="setLocale"
       @update:mode="mode = $event"
       @update:weather="handleManualPatch"
       @select-backdrop="loadBackdrop"
