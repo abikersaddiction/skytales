@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skytales.local/schemas/common.schema.json",
+  "title": "Skytales Common Scene Definitions",
+  "description": "Shared JSON Schema v2.1 definitions for Skytales Backdrops, Activities, and Weather inputs.",
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Unique kebab-case identifier."
+    },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "weatherCondition": {
+      "type": "string",
+      "enum": [
+        "clear",
+        "partly-cloudy",
+        "cloudy",
+        "fog",
+        "rain",
+        "snow",
+        "storm"
+      ]
+    },
+    "season": {
+      "type": "string",
+      "enum": ["spring", "summer", "autumn", "winter"]
+    },
+    "anchor": {
+      "type": "string",
+      "enum": ["bottom", "top", "center", "edges", "fill"]
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "horizonY", "safeZone"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1920,
+          "description": "Canonical SVG viewBox width shared by all layers."
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1080,
+          "description": "Canonical SVG viewBox height shared by all layers."
+        },
+        "horizonY": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Normalized vertical horizon line (0 = top, 1 = bottom)."
+        },
+        "safeZone": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "number", "minimum": 0 },
+            "y": { "type": "number", "minimum": 0 },
+            "width": { "type": "number", "exclusiveMinimum": 0 },
+            "height": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "description": "Central area guaranteed visible on both portrait mobile and widescreen desktop."
+        }
+      }
+    },
+    "paletteTokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skyTop",
+        "skyBottom",
+        "sunMoon",
+        "bgFar",
+        "bgMid",
+        "bgNear",
+        "ground",
+        "foliage",
+        "accent",
+        "shadow",
+        "outline",
+        "lightEmissive",
+        "byteShell",
+        "byteLed"
+      ],
+      "properties": {
+        "skyTop": { "$ref": "#/$defs/hexColor" },
+        "skyBottom": { "$ref": "#/$defs/hexColor" },
+        "sunMoon": { "$ref": "#/$defs/hexColor" },
+        "bgFar": { "$ref": "#/$defs/hexColor" },
+        "bgMid": { "$ref": "#/$defs/hexColor" },
+        "bgNear": { "$ref": "#/$defs/hexColor" },
+        "ground": { "$ref": "#/$defs/hexColor" },
+        "foliage": { "$ref": "#/$defs/hexColor" },
+        "accent": { "$ref": "#/$defs/hexColor" },
+        "shadow": { "$ref": "#/$defs/hexColor" },
+        "outline": { "$ref": "#/$defs/hexColor" },
+        "lightEmissive": { "$ref": "#/$defs/hexColor" },
+        "byteShell": { "$ref": "#/$defs/hexColor" },
+        "byteLed": { "$ref": "#/$defs/hexColor" }
+      }
+    },
+    "partialPaletteTokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skyTop": { "$ref": "#/$defs/hexColor" },
+        "skyBottom": { "$ref": "#/$defs/hexColor" },
+        "sunMoon": { "$ref": "#/$defs/hexColor" },
+        "bgFar": { "$ref": "#/$defs/hexColor" },
+        "bgMid": { "$ref": "#/$defs/hexColor" },
+        "bgNear": { "$ref": "#/$defs/hexColor" },
+        "ground": { "$ref": "#/$defs/hexColor" },
+        "foliage": { "$ref": "#/$defs/hexColor" },
+        "accent": { "$ref": "#/$defs/hexColor" },
+        "shadow": { "$ref": "#/$defs/hexColor" },
+        "outline": { "$ref": "#/$defs/hexColor" },
+        "lightEmissive": { "$ref": "#/$defs/hexColor" },
+        "byteShell": { "$ref": "#/$defs/hexColor" },
+        "byteLed": { "$ref": "#/$defs/hexColor" }
+      }
+    },
+    "layerBase": {
+      "type": "object",
+      "required": [
+        "id",
+        "role",
+        "zIndex",
+        "anchor",
+        "parallaxDepth",
+        "windSensitivity",
+        "hasEmissiveLights",
+        "svg"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "role": { "type": "string" },
+        "zIndex": { "type": "integer", "minimum": 1 },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "parallaxDepth": { "type": "number", "minimum": 0, "maximum": 1 },
+        "windSensitivity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hasEmissiveLights": { "type": "boolean" },
+        "svg": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Flat 2D vector SVG markup using the shared viewport viewBox and semantic CSS color variables."
+        }
+      }
+    },
+    "weatherState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperatureC",
+        "condition",
+        "precipitationIntensity",
+        "cloudCover",
+        "windSpeedMs",
+        "windDirection",
+        "timeOfDay",
+        "season"
+      ],
+      "properties": {
+        "temperatureC": { "type": "number" },
+        "condition": { "$ref": "#/$defs/weatherCondition" },
+        "precipitationIntensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cloudCover": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "windSpeedMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Wind speed in meters per second (m/s), matching metric default and MET Norway."
+        },
+        "windDirection": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "timeOfDay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "season": { "$ref": "#/$defs/season" },
+        "dayOfYear": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 366
+        }
+      },
+      "description": "Minimal weather state driving activity selection, dynamic lighting, particles, and Manual Mode controls."
+    }
+  }
+}
