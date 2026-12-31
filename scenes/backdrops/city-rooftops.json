@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "2.1",
+  "id": "city-rooftops",
+  "name": "City Rooftops",
+  "description": "Layered Golden Dusk rooftop skyline framed across five opaque atmospheric depth planes.",
+  "tags": [
+    "city",
+    "rooftops",
+    "interior-view",
+    "lofi",
+    "default"
+  ],
+  "viewport": {
+    "width": 1920,
+    "height": 1080,
+    "horizonY": 0.4537,
+    "safeZone": {
+      "x": 305,
+      "y": 0,
+      "width": 607,
+      "height": 1080
+    }
+  },
+  "palette": {
+    "base": {
+      "skyTop": "#2C435E",
+      "skyBottom": "#F7BA63",
+      "sunMoon": "#FFF1B5",
+      "bgFar": "#E5A96A",
+      "bgMid": "#B57852",
+      "bgNear": "#7C5343",
+      "ground": "#C4834B",
+      "foliage": "#6F8E54",
+      "accent": "#E39A4A",
+      "shadow": "#263242",
+      "outline": "#1D2939",
+      "lightEmissive": "#FFD573",
+      "byteShell": "#F4E8D1",
+      "byteLed": "#FFD15C"
+    },
+    "seasonalOverrides": {
+      "spring": {
+        "foliage": "#6FA35C",
+        "skyBottom": "#F9CFA0"
+      },
+      "summer": {
+        "skyTop": "#3E7EB8",
+        "skyBottom": "#FBD28A",
+        "foliage": "#5E9B56"
+      },
+      "autumn": {
+        "bgFar": "#E39E5F",
+        "bgMid": "#AA6943",
+        "foliage": "#B87642",
+        "accent": "#D98245"
+      },
+      "winter": {
+        "skyTop": "#567494",
+        "skyBottom": "#CFE0F0",
+        "bgFar": "#B2C6DA",
+        "bgMid": "#8DA3BA",
+        "bgNear": "#6D8299",
+        "ground": "#D7E3EE",
+        "foliage": "#5E7B82",
+        "byteShell": "#EEF4FA",
+        "byteLed": "#52D1FF"
+      }
+    }
+  },
+  "skybox": {
+    "mode": "procedural",
+    "cloudStyle": "soft"
+  },
+  "layers": [
+    {
+      "id": "city-far-skyline",
+      "role": "background-far",
+      "zIndex": 10,
+      "anchor": "bottom",
+      "parallaxDepth": 0.08,
+      "windSensitivity": 0,
+      "hasEmissiveLights": false,
+      "svg": "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <linearGradient id=\"cr1-far1Grad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-f1-0, #EFC28A);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-f1-1, #DF9E63);\" />\r\n              </linearGradient>\n  </defs>\n  <path fill=\"url(#cr1-far1Grad)\" d=\"\r\n                M 920,760 L 920,446 L 966,446 L 966,406 L 1018,406 L 1018,468\r\n                L 1062,468 L 1062,388 L 1078,388 L 1078,354 L 1094,354 L 1094,306 L 1102,306 L 1102,354 L 1118,354 L 1118,388 L 1134,388 L 1134,468\r\n                L 1184,468 L 1184,384 L 1204,384 L 1204,350 L 1218,350 L 1224,274 L 1230,350 L 1244,350 L 1244,384 L 1264,384 L 1264,442\r\n                L 1314,442 L 1314,402 L 1378,402 L 1378,460 L 1446,460 L 1446,390 L 1492,390 L 1492,438\r\n                L 1546,438 L 1546,374 L 1564,374 L 1564,344 L 1578,344 L 1584,268 L 1590,344 L 1604,344 L 1604,374 L 1622,374 L 1622,438\r\n                L 1666,438 L 1666,412 L 1726,412 L 1726,394 L 1795,394 L 1795,760 Z\" />\n</svg>"
+    },
+    {
+      "id": "city-far-horizon",
+      "role": "background-far",
+      "zIndex": 12,
+      "anchor": "bottom",
+      "parallaxDepth": 0.12,
+      "windSensitivity": 0,
+      "hasEmissiveLights": false,
+      "svg": "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <linearGradient id=\"cr2-far2Grad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-f2-0, #DDA26C);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-f2-1, #C68456);\" />\r\n              </linearGradient>\n  </defs>\n  <path fill=\"url(#cr2-far2Grad)\" d=\"M 920,760 L 920,492 L 998,492 L 998,448 L 1084,448 L 1084,502 L 1152,502 L 1152,432 L 1228,432 L 1228,478 L 1308,478 L 1308,424 L 1376,424 L 1376,462 L 1456,462 L 1456,496 L 1538,496 L 1538,428 L 1624,428 L 1624,474 L 1712,474 L 1712,442 L 1795,442 L 1795,760 Z\" />\n</svg>"
+    },
+    {
+      "id": "city-mid-distant",
+      "role": "background-mid",
+      "zIndex": 20,
+      "anchor": "bottom",
+      "parallaxDepth": 0.2,
+      "windSensitivity": 0,
+      "hasEmissiveLights": false,
+      "svg": "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <linearGradient id=\"cr3-mid1Grad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-m1-0, #CC8D5E);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-m1-1, #A86B49);\" />\r\n              </linearGradient>\n    <linearGradient id=\"cr3-roofLitGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-rl-0, #E8B074);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-rl-1, #B0734C);\" />\r\n              </linearGradient>\n    <pattern id=\"cr3-roofTilePat\" width=\"20\" height=\"12\" patternUnits=\"userSpaceOnUse\">\r\n                <path d=\"M0,6 Q5,12 10,6 T20,6\" fill=\"none\" stroke=\"#301C12\" stroke-width=\"1\" opacity=\"0.22\" />\r\n              </pattern>\n  </defs>\n  <!-- background-mid-1 (2px subtle outline) -->\r\n              <g stroke-linejoin=\"round\" stroke-linecap=\"round\" style=\"stroke: var(--outline-color); stroke-width: 2; stroke-opacity: 0.48;\">\r\n                <rect x=\"940\" y=\"486\" width=\"138\" height=\"270\" fill=\"url(#cr3-mid1Grad)\" />\r\n                <polygon points=\"932,486 1009,446 1086,486\" fill=\"url(#cr3-roofLitGrad)\" />\r\n                <polygon class=\"tex-overlay\" points=\"932,486 1009,446 1086,486\" fill=\"url(#cr3-roofTilePat)\" stroke=\"none\" />\r\n                <rect x=\"1116\" y=\"468\" width=\"136\" height=\"288\" fill=\"url(#cr3-mid1Grad)\" />\r\n                <rect x=\"1290\" y=\"482\" width=\"150\" height=\"274\" fill=\"url(#cr3-mid1Grad)\" />\r\n                <line x1=\"1332\" y1=\"482\" x2=\"1322\" y2=\"432\" />\r\n                <line x1=\"1362\" y1=\"482\" x2=\"1372\" y2=\"432\" />\r\n                <rect x=\"1318\" y=\"396\" width=\"58\" height=\"38\" rx=\"3\" fill=\"url(#cr3-mid1Grad)\" />\r\n                <polygon points=\"1312,396 1347,374 1382,396\" fill=\"url(#cr3-roofLitGrad)\" />\r\n                <rect x=\"1488\" y=\"458\" width=\"152\" height=\"298\" fill=\"url(#cr3-mid1Grad)\" />\r\n                <polygon points=\"1480,458 1564,420 1648,458\" fill=\"url(#cr3-roofLitGrad)\" />\r\n                <polygon class=\"tex-overlay\" points=\"1480,458 1564,420 1648,458\" fill=\"url(#cr3-roofTilePat)\" stroke=\"none\" />\r\n                <rect x=\"1662\" y=\"446\" width=\"134\" height=\"310\" fill=\"url(#cr3-mid1Grad)\" />\r\n              </g>\n</svg>"
+    },
+    {
+      "id": "city-mid-rooftops",
+      "role": "background-mid",
+      "zIndex": 22,
+      "anchor": "bottom",
+      "parallaxDepth": 0.26,
+      "windSensitivity": 0,
+      "hasEmissiveLights": true,
+      "svg": "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <linearGradient id=\"cr4-mid2Grad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-m2-0, #B0724E);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-m2-1, #85523D);\" />\r\n              </linearGradient>\n    <linearGradient id=\"cr4-roofLitGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-rl-0, #E8B074);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-rl-1, #B0734C);\" />\r\n              </linearGradient>\n    <pattern id=\"cr4-brickPat\" width=\"36\" height=\"18\" patternUnits=\"userSpaceOnUse\">\r\n                <path d=\"M0,0 H36 M0,9 H36 M18,0 V9 M0,9 V18 M36,9 V18\" fill=\"none\" stroke=\"#1E1410\" stroke-width=\"0.9\" opacity=\"0.16\" />\r\n              </pattern>\n    <filter id=\"cr4-bulbGlow\" x=\"-80%\" y=\"-80%\" width=\"260%\" height=\"260%\">\r\n                <feGaussianBlur stdDeviation=\"5.5\" result=\"b\" />\r\n                <feMerge><feMergeNode in=\"b\" /><feMergeNode in=\"SourceGraphic\" /></feMerge>\r\n              </filter>\n  </defs>\n  <!-- background-mid-2 (3.5px outline + brick pattern) -->\r\n              <g stroke-linejoin=\"round\" stroke-linecap=\"round\" style=\"stroke: var(--outline-color); stroke-width: 3.5; stroke-opacity: 0.72;\">\r\n                <rect x=\"955\" y=\"518\" width=\"215\" height=\"240\" fill=\"url(#cr4-mid2Grad)\" />\r\n                <rect class=\"tex-overlay\" x=\"955\" y=\"518\" width=\"215\" height=\"240\" fill=\"url(#cr4-brickPat)\" stroke=\"none\" />\r\n                <polygon points=\"945,518 1180,518 1170,502 955,502\" fill=\"url(#cr4-roofLitGrad)\" />\r\n                <rect x=\"975\" y=\"480\" width=\"28\" height=\"24\" rx=\"2\" fill=\"url(#cr4-mid2Grad)\" />\r\n                <rect x=\"1086\" y=\"468\" width=\"38\" height=\"36\" rx=\"2\" fill=\"url(#cr4-mid2Grad)\" />\r\n                <g stroke-width=\"3\">\r\n                  <line x1=\"1038\" y1=\"502\" x2=\"1038\" y2=\"416\" />\r\n                  <line x1=\"1010\" y1=\"434\" x2=\"1068\" y2=\"434\" />\r\n                  <line x1=\"1020\" y1=\"454\" x2=\"1056\" y2=\"454\" />\r\n                  <line x1=\"1142\" y1=\"502\" x2=\"1142\" y2=\"436\" />\r\n                  <line x1=\"1122\" y1=\"454\" x2=\"1162\" y2=\"454\" />\r\n                </g>\r\n\r\n                <rect x=\"1202\" y=\"556\" width=\"248\" height=\"202\" fill=\"url(#cr4-mid2Grad)\" />\r\n                <rect class=\"tex-overlay\" x=\"1202\" y=\"556\" width=\"248\" height=\"202\" fill=\"url(#cr4-brickPat)\" stroke=\"none\" />\r\n                <polygon points=\"1192,556 1460,556 1450,542 1202,542\" fill=\"url(#cr4-roofLitGrad)\" />\r\n                <!-- Symmetric water tower -->\r\n                <line x1=\"1296\" y1=\"542\" x2=\"1282\" y2=\"478\" stroke-width=\"3.5\" />\r\n                <line x1=\"1340\" y1=\"542\" x2=\"1354\" y2=\"478\" stroke-width=\"3.5\" />\r\n                <line x1=\"1318\" y1=\"542\" x2=\"1318\" y2=\"478\" stroke-width=\"3\" />\r\n                <line x1=\"1288\" y1=\"510\" x2=\"1348\" y2=\"510\" stroke-width=\"2.5\" />\r\n                <rect x=\"1276\" y=\"424\" width=\"84\" height=\"56\" rx=\"4\" fill=\"url(#cr4-mid2Grad)\" />\r\n                <line x1=\"1276\" y1=\"444\" x2=\"1360\" y2=\"444\" stroke-width=\"2.5\" />\r\n                <line x1=\"1276\" y1=\"462\" x2=\"1360\" y2=\"462\" stroke-width=\"2.5\" />\r\n                <polygon points=\"1266,424 1318,392 1370,424\" fill=\"url(#cr4-roofLitGrad)\" />\r\n\r\n                <rect x=\"1508\" y=\"492\" width=\"256\" height=\"266\" fill=\"url(#cr4-mid2Grad)\" />\r\n                <rect class=\"tex-overlay\" x=\"1508\" y=\"492\" width=\"256\" height=\"266\" fill=\"url(#cr4-brickPat)\" stroke=\"none\" />\r\n                <polygon points=\"1496,492 1776,492 1764,474 1508,474\" fill=\"url(#cr4-roofLitGrad)\" />\r\n              </g>\r\n\r\n              <!-- Distant City Lit Windows -->\r\n              <g id=\"city-lights\" style=\"opacity: 0.92; transition: opacity 0.45s ease;\">\r\n                <g fill=\"#5C3A2C\" opacity=\"0.72\">\r\n                  <rect x=\"984\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1032\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1080\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1126\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" />\r\n                  <rect x=\"984\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1032\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1080\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1126\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" />\r\n                  <rect x=\"1234\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" /><rect x=\"1282\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" /><rect x=\"1330\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" /><rect x=\"1378\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" />\r\n                </g>\r\n                <g class=\"bloom-target\" filter=\"url(#cr4-bulbGlow)\" fill=\"var(--light-emissive)\">\r\n                  <rect x=\"987\" y=\"547\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.75\" />\r\n                  <rect x=\"1083\" y=\"547\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.92\" />\r\n                  <rect x=\"1035\" y=\"605\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.52\" />\r\n                  <rect x=\"1129\" y=\"605\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.85\" />\r\n                  <rect x=\"1237\" y=\"585\" width=\"18\" height=\"28\" rx=\"1\" opacity=\"0.68\" />\r\n                  <rect x=\"1333\" y=\"585\" width=\"18\" height=\"28\" rx=\"1\" opacity=\"0.9\" />\r\n                  <rect x=\"1552\" y=\"528\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.8\" />\r\n                  <rect x=\"1612\" y=\"528\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.48\" />\r\n                  <rect x=\"1672\" y=\"528\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.94\" />\r\n                  <rect x=\"1552\" y=\"584\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.62\" />\r\n                  <rect x=\"1672\" y=\"584\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.76\" />\r\n                </g>\r\n              </g>\n  <g id=\"lights\" class=\"lights-group\">\n    <!-- Distant City Lit Windows -->\r\n              <g id=\"city-lights\" style=\"opacity: 0.92; transition: opacity 0.45s ease;\">\r\n                <g fill=\"#5C3A2C\" opacity=\"0.72\">\r\n                  <rect x=\"984\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1032\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1080\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1126\" y=\"544\" width=\"26\" height=\"38\" rx=\"2\" />\r\n                  <rect x=\"984\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1032\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1080\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" /><rect x=\"1126\" y=\"602\" width=\"26\" height=\"38\" rx=\"2\" />\r\n                  <rect x=\"1234\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" /><rect x=\"1282\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" /><rect x=\"1330\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" /><rect x=\"1378\" y=\"582\" width=\"24\" height=\"34\" rx=\"2\" />\r\n                </g>\r\n                <g class=\"bloom-target\" filter=\"url(#cr4-bulbGlow)\" fill=\"var(--light-emissive)\">\r\n                  <rect x=\"987\" y=\"547\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.75\" />\r\n                  <rect x=\"1083\" y=\"547\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.92\" />\r\n                  <rect x=\"1035\" y=\"605\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.52\" />\r\n                  <rect x=\"1129\" y=\"605\" width=\"20\" height=\"32\" rx=\"1\" opacity=\"0.85\" />\r\n                  <rect x=\"1237\" y=\"585\" width=\"18\" height=\"28\" rx=\"1\" opacity=\"0.68\" />\r\n                  <rect x=\"1333\" y=\"585\" width=\"18\" height=\"28\" rx=\"1\" opacity=\"0.9\" />\r\n                  <rect x=\"1552\" y=\"528\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.8\" />\r\n                  <rect x=\"1612\" y=\"528\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.48\" />\r\n                  <rect x=\"1672\" y=\"528\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.94\" />\r\n                  <rect x=\"1552\" y=\"584\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.62\" />\r\n                  <rect x=\"1672\" y=\"584\" width=\"24\" height=\"36\" rx=\"2\" opacity=\"0.76\" />\r\n                </g>\r\n              </g>\n  </g>\n</svg>"
+    },
+    {
+      "id": "city-near-rooftops",
+      "role": "background-mid",
+      "zIndex": 24,
+      "anchor": "bottom",
+      "parallaxDepth": 0.32,
+      "windSensitivity": 0.15,
+      "hasEmissiveLights": false,
+      "svg": "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <linearGradient id=\"cr5-mid3Grad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-m3-0, #8C5944);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-m3-1, #5E3A32);\" />\r\n              </linearGradient>\n    <linearGradient id=\"cr5-roofLitGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\r\n                <stop offset=\"0%\" style=\"stop-color: var(--g-rl-0, #E8B074);\" />\r\n                <stop offset=\"100%\" style=\"stop-color: var(--g-rl-1, #B0734C);\" />\r\n              </linearGradient>\n    <pattern id=\"cr5-brickPat\" width=\"36\" height=\"18\" patternUnits=\"userSpaceOnUse\">\r\n                <path d=\"M0,0 H36 M0,9 H36 M18,0 V9 M0,9 V18 M36,9 V18\" fill=\"none\" stroke=\"#1E1410\" stroke-width=\"0.9\" opacity=\"0.16\" />\r\n              </pattern>\n    <linearGradient id=\"cr5-smokeGrad\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"0\">\r\n                <stop offset=\"0%\" stop-color=\"#FFF2D6\" stop-opacity=\"0.68\" />\r\n                <stop offset=\"100%\" stop-color=\"#F6C88A\" stop-opacity=\"0\" />\r\n              </linearGradient>\n  </defs>\n  <!-- Animated Chimney Smoke -->\r\n              <g id=\"chimney-smoke-group\" style=\"transition: opacity 0.3s ease;\">\r\n                <circle class=\"smoke-1\" cx=\"1657\" cy=\"512\" r=\"14\" fill=\"url(#cr5-smokeGrad)\" />\r\n                <circle class=\"smoke-2\" cx=\"1657\" cy=\"512\" r=\"16\" fill=\"url(#cr5-smokeGrad)\" />\r\n                <circle class=\"smoke-3\" cx=\"1657\" cy=\"512\" r=\"13\" fill=\"url(#cr5-smokeGrad)\" />\r\n              </g>\n  <!-- background-mid-3 (5px outline + brick texture) -->\r\n              <g stroke-linejoin=\"round\" stroke-linecap=\"round\" style=\"stroke: var(--outline-color); stroke-width: 5;\">\r\n                <rect x=\"960\" y=\"600\" width=\"212\" height=\"162\" fill=\"url(#cr5-mid3Grad)\" />\r\n                <rect class=\"tex-overlay\" x=\"960\" y=\"600\" width=\"212\" height=\"162\" fill=\"url(#cr5-brickPat)\" stroke=\"none\" />\r\n                <polygon points=\"948,600 1184,600 1170,582 960,582\" fill=\"url(#cr5-roofLitGrad)\" />\r\n                <rect x=\"990\" y=\"556\" width=\"38\" height=\"30\" rx=\"2\" fill=\"url(#cr5-mid3Grad)\" />\r\n                <rect x=\"1555\" y=\"576\" width=\"245\" height=\"186\" fill=\"url(#cr5-mid3Grad)\" />\r\n                <rect class=\"tex-overlay\" x=\"1555\" y=\"576\" width=\"245\" height=\"186\" fill=\"url(#cr5-brickPat)\" stroke=\"none\" />\r\n                <polygon points=\"1542,576 1806,576 1794,556 1555,556\" fill=\"url(#cr5-roofLitGrad)\" />\r\n                <rect x=\"1635\" y=\"522\" width=\"44\" height=\"38\" rx=\"3\" fill=\"url(#cr5-mid3Grad)\" />\r\n                <rect x=\"1196\" y=\"622\" width=\"352\" height=\"136\" fill=\"url(#cr5-mid3Grad)\" />\r\n                <rect class=\"tex-overlay\" x=\"1196\" y=\"622\" width=\"352\" height=\"136\" fill=\"url(#cr5-brickPat)\" stroke=\"none\" />\r\n                <line x1=\"1208\" y1=\"600\" x2=\"1536\" y2=\"600\" stroke-width=\"5\" />\r\n                <line x1=\"1244\" y1=\"600\" x2=\"1244\" y2=\"622\" stroke-width=\"4\" />\r\n                <line x1=\"1314\" y1=\"600\" x2=\"1314\" y2=\"622\" stroke-width=\"4\" />\r\n                <line x1=\"1384\" y1=\"600\" x2=\"1384\" y2=\"622\" stroke-width=\"4\" />\r\n                <line x1=\"1454\" y1=\"600\" x2=\"1454\" y2=\"622\" stroke-width=\"4\" />\r\n                <line x1=\"1524\" y1=\"600\" x2=\"1524\" y2=\"622\" stroke-width=\"4\" />\r\n              </g>\n</svg>"
+    }
+  ]
+}

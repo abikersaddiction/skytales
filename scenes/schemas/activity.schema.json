@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skytales.local/schemas/activity.schema.json",
+  "title": "Skytales Activity Definition",
+  "description": "Schema v2.1 for swappable weather-matched character focus layers in Skytales.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "compatibleBackdrops",
+    "isFallback",
+    "weatherMatch",
+    "layers"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "2.1"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/slug"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "uniqueItems": true
+    },
+    "compatibleBackdrops": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/slug" },
+      "description": "Slugs of Backdrops this Activity can be rendered onto."
+    },
+    "isFallback": {
+      "type": "boolean",
+      "default": false,
+      "description": "Must be true for at least one Activity per Backdrop to guarantee a safe match in any weather."
+    },
+    "weatherMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conditions", "temperatureRangeC", "seasons"],
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/weatherCondition" }
+        },
+        "temperatureRangeC": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          }
+        },
+        "seasons": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/season" }
+        },
+        "timeOfDayRange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["startHour", "endHour"],
+          "properties": {
+            "startHour": { "type": "number", "minimum": 0, "maximum": 24 },
+            "endHour": { "type": "number", "minimum": 0, "maximum": 24 }
+          }
+        },
+        "priority": {
+          "type": "integer",
+          "default": 0
+        }
+      }
+    },
+    "paletteOverrides": {
+      "$ref": "common.schema.json#/$defs/partialPaletteTokens",
+      "description": "Optional token overrides merged on top of the active Backdrop palette."
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "allOf": [
+          { "$ref": "common.schema.json#/$defs/layerBase" },
+          {
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": ["focus", "foreground-frame"]
+              }
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": { "role": { "const": "focus" } },
+            "required": ["role"]
+          },
+          "minContains": 1,
+          "maxContains": 4
+        },
+        {
+          "contains": {
+            "properties": { "role": { "const": "foreground-frame" } },
+            "required": ["role"]
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    }
+  }
+}

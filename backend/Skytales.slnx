@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Skytales.Api/Skytales.Api.csproj" />
+  <Project Path="Skytales.Tests/Skytales.Tests.csproj" />
+</Solution>
