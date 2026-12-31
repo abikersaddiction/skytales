@@ -20,6 +20,7 @@ import {
 } from './engine/astronomy';
 import { selectMatchingActivity } from './engine/activityMatcher';
 import { formatClock } from './engine/units';
+import { buildShareUrl, parseShareUrl } from './engine/shareUrl';
 import { translate, type MessageKey } from './i18n';
 import SceneCanvas from './components/SceneCanvas.vue';
 import FloatingHud from './components/FloatingHud.vue';
@@ -55,10 +56,12 @@ const offlineNotice = computed(() => (offlineNoticeKey.value ? t(offlineNoticeKe
 const searchOpen = ref(false);
 const manualOpen = ref(false);
 const parallaxEnabled = ref(true);
+const shareCopied = ref(false);
 
 const LIVE_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 let lastWeatherFetchAtMs = 0;
 let refreshIntervalHandle: number | null = null;
+let shareCopiedTimer: number | null = null;
 
 const manualWeather = ref<WeatherState>({
   temperatureC: 14,
@@ -232,18 +235,89 @@ watch(mode, (newMode) => {
   }
 });
 
+async function copyText(text: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Fallback below when Clipboard API is unavailable or blocked.
+    }
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+}
+
+async function handleShare() {
+  const url = buildShareUrl(window.location.origin + window.location.pathname, {
+    mode: mode.value,
+    backdropId: activeBackdrop.value?.id ?? selectedBackdropId.value,
+    activityId: selectedActivityOverrideId.value,
+    units: units.value,
+    locale: locale.value,
+    city: activeCity.value,
+    scrubberIndex: scrubberIndex.value,
+    manualWeather: manualWeather.value
+  });
+
+  window.history.replaceState(null, '', url);
+  try {
+    await copyText(url);
+  } catch {
+    // URL in address bar is still updated even if clipboard copy fails.
+  }
+
+  shareCopied.value = true;
+  if (shareCopiedTimer !== null) {
+    window.clearTimeout(shareCopiedTimer);
+  }
+  shareCopiedTimer = window.setTimeout(() => {
+    shareCopied.value = false;
+    shareCopiedTimer = null;
+  }, 2200);
+}
+
 onMounted(async () => {
+  const shared = parseShareUrl(window.location.search);
+  if (shared) {
+    if (shared.locale) setLocale(shared.locale);
+    if (shared.units) units.value = shared.units;
+    if (shared.mode) mode.value = shared.mode;
+    if (shared.city) activeCity.value = shared.city;
+    if (shared.manualWeather) {
+      manualWeather.value = { ...manualWeather.value, ...shared.manualWeather };
+    }
+  }
+
   try {
     const list = await fetchBackdrops();
     backdrops.value = list;
-    const preferred = list.find((b) => b.id === selectedBackdropId.value) ?? list[0];
+    const requestedId = shared?.backdropId ?? selectedBackdropId.value;
+    const preferred = list.find((b) => b.id === requestedId) ?? list[0];
     if (preferred) {
       await loadBackdrop(preferred.id);
+      if (shared?.activityId && compatibleActivities.value.some((a) => a.id === shared.activityId)) {
+        selectedActivityOverrideId.value = shared.activityId;
+      }
     }
   } catch (err) {
     console.error('Failed to load backdrops catalog:', err);
   }
-  await loadWeatherForCity(activeCity.value);
+
+  if (mode.value === 'live') {
+    await loadWeatherForCity(activeCity.value);
+    if (shared?.scrubberIndex !== undefined && timelinePoints.value.length > 0) {
+      scrubberIndex.value = Math.max(0, Math.min(timelinePoints.value.length - 1, shared.scrubberIndex));
+    }
+  }
+
   refreshIntervalHandle = window.setInterval(maybeRefreshLiveWeather, LIVE_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange', maybeRefreshLiveWeather);
 });
@@ -252,6 +326,10 @@ onBeforeUnmount(() => {
   if (refreshIntervalHandle !== null) {
     window.clearInterval(refreshIntervalHandle);
     refreshIntervalHandle = null;
+  }
+  if (shareCopiedTimer !== null) {
+    window.clearTimeout(shareCopiedTimer);
+    shareCopiedTimer = null;
   }
   document.removeEventListener('visibilitychange', maybeRefreshLiveWeather);
 });
@@ -283,6 +361,7 @@ onBeforeUnmount(() => {
       :scrubber-index="scrubberIndex"
       :hourly-count="timelinePoints.length"
       :forecast-label="forecastLabel"
+      :share-copied="shareCopied"
       :attribution-weather="t('hud.attributionWeather')"
       :attribution-geocoding="t('hud.attributionGeocoding')"
       @open-search="searchOpen = true"
@@ -292,6 +371,7 @@ onBeforeUnmount(() => {
       @select-backdrop="loadBackdrop"
       @update:scrubber-index="scrubberIndex = $event"
       @open-manual="manualOpen = true"
+      @share="handleShare"
     />
 
     <CitySearchModal

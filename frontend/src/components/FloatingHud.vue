@@ -25,6 +25,7 @@ const props = defineProps<{
   scrubberIndex: number;
   hourlyCount: number;
   forecastLabel: string;
+  shareCopied: boolean;
   attributionWeather: string;
   attributionGeocoding: string;
 }>();
@@ -37,6 +38,7 @@ const emit = defineEmits<{
   (e: 'select-backdrop', id: string): void;
   (e: 'update:scrubber-index', idx: number): void;
   (e: 'open-manual'): void;
+  (e: 'share'): void;
 }>();
 
 const hudHidden = ref(false);
@@ -118,6 +120,16 @@ const activeActivityName = computed(() =>
 
           <button type="button" class="hud-glass hud-btn" @click="emit('toggle-units')">
             {{ units === 'metric' ? '°C / m/s' : '°F / mph' }}
+          </button>
+
+          <button
+            type="button"
+            class="hud-glass hud-btn"
+            :class="{ 'is-active': shareCopied }"
+            :title="t('hud.shareTooltip')"
+            @click="emit('share')"
+          >
+            {{ shareCopied ? t('hud.copied') : t('hud.share') }}
           </button>
 
           <button
