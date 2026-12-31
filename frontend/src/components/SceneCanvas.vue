@@ -362,7 +362,7 @@ onBeforeUnmount(() => {
       v-html="layer.svg"
     />
 
-    <!-- Weather Particle Engine (clipped to window-cutout for interior scenes!) -->
+    <!-- Weather Particle Engine (clipped to window-cutout via SVG viewBox for exact aspect-ratio alignment!) -->
     <div
       class="scene-layer"
       :style="{
@@ -370,13 +370,28 @@ onBeforeUnmount(() => {
         ...layerTransformStyle(isInterior ? 0.44 : 0.42)
       }"
     >
-      <canvas
-        ref="weatherCanvasRef"
-        width="1920"
-        height="1080"
-        class="weather-canvas"
-        :style="windowCutoutPoints ? { clipPath: `polygon(${windowCutoutPoints.trim().split(/\s+/).map(pt => { const [x, y] = pt.split(',').map(Number); return `${(x / 1920 * 100).toFixed(2)}% ${(y / 1080 * 100).toFixed(2)}%`; }).join(', ')})` } : undefined"
-      />
+      <svg
+        class="stage-svg"
+        :viewBox="effectiveViewBox"
+        preserveAspectRatio="xMidYMid slice"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs v-if="windowCutoutPoints">
+          <clipPath id="st-canvasWindowClip">
+            <polygon :points="windowCutoutPoints" />
+          </clipPath>
+        </defs>
+        <g :clip-path="windowCutoutPoints ? 'url(#st-canvasWindowClip)' : undefined">
+          <foreignObject x="0" y="0" width="1920" height="1080">
+            <canvas
+              ref="weatherCanvasRef"
+              width="1920"
+              height="1080"
+              class="weather-canvas"
+            />
+          </foreignObject>
+        </g>
+      </svg>
     </div>
 
     <!-- Focus & Foreground Frame Layers (zIndex >= 25) -->
