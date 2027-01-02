@@ -425,6 +425,7 @@ export function computeLighting(
   }
 
   const isSwedishLake = backdrop.id === 'nordic-meadow';
+  const isAlpineCafe = backdrop.id === 'alpine-cafe';
   let sl = sampleLakeByHour(weather.timeOfDay);
   if (weather.condition === 'storm') {
     sl = blendLakeMoods(sl, SWEDISH_LAKE_MOODS.storm, 0.94);
@@ -459,12 +460,16 @@ export function computeLighting(
     ? 1045 + hourNorm * 575
     : isSwedishLake
       ? (isNight ? 1110 : weather.timeOfDay >= 10 && weather.timeOfDay <= 16 ? 980 + (weather.timeOfDay - 13) * 85 : 1055)
-      : 320 + hourNorm * 1280;
+      : isAlpineCafe
+        ? (isNight ? 520 : 280 + hourNorm * 980)
+        : 320 + hourNorm * 1280;
   const celestialY = backdrop.id === 'city-rooftops'
     ? 448 - Math.sin(hourNorm * Math.PI) * 268
     : isSwedishLake
       ? (isNight ? 228 : weather.timeOfDay >= 10 && weather.timeOfDay <= 16 ? 176 + Math.abs(weather.timeOfDay - 13) * 26 : 386)
-      : 520 - Math.sin(hourNorm * Math.PI) * 330;
+      : isAlpineCafe
+        ? (isNight ? 190 : 340 - Math.sin(hourNorm * Math.PI) * 200)
+        : 520 - Math.sin(hourNorm * Math.PI) * 330;
 
   const celestialOpacity = isSwedishLake
     ? sl.sunOp
@@ -635,7 +640,23 @@ export function computeLighting(
     '--g-sl-bt-1': sl.bt[1],
     '--g-sl-bt-2': sl.bt[2],
     '--g-sl-bs-0': sl.bs[0],
-    '--g-sl-bs-1': sl.bs[1]
+    '--g-sl-bs-1': sl.bs[1],
+    // Alpine Café Terrace derived gradient stops
+    '--g-ac-far-0': weather.condition === 'rain' || weather.condition === 'storm' ? '#7E90A0' : isNight ? '#2B3E59' : weather.condition === 'snow' ? '#C7D9EA' : '#D9E6F2',
+    '--g-ac-far-1': weather.condition === 'rain' || weather.condition === 'storm' ? '#5A6D7E' : isNight ? '#1D2C42' : weather.condition === 'snow' ? '#A4BBD1' : '#9EB8D0',
+    '--g-ac-peak-lit-0': weather.condition === 'rain' || weather.condition === 'storm' ? '#8FA2B2' : isNight ? '#5C7294' : weather.condition === 'snow' ? '#F5FAFF' : '#FFFBF0',
+    '--g-ac-peak-lit-1': weather.condition === 'rain' || weather.condition === 'storm' ? '#66798A' : isNight ? '#3A4D6B' : weather.condition === 'snow' ? '#DAE8F4' : '#E3DFD8',
+    '--g-ac-peak-shd-0': weather.condition === 'rain' || weather.condition === 'storm' ? '#5B6F82' : isNight ? '#283852' : '#A4BBD1',
+    '--g-ac-peak-shd-1': weather.condition === 'rain' || weather.condition === 'storm' ? '#3B4D5E' : isNight ? '#182438' : '#6E8BA8',
+    '--g-ac-valley-0': weather.condition === 'rain' || weather.condition === 'storm' ? '#566E5E' : isNight ? '#30435E' : '#EFF5FA',
+    '--g-ac-valley-1': weather.condition === 'rain' || weather.condition === 'storm' ? '#3B4E44' : isNight ? '#1C293D' : '#B8CDE0',
+    '--g-ac-deck-0': weather.condition === 'rain' || weather.condition === 'storm' ? '#69523F' : isNight ? '#543D2C' : '#9D714B',
+    '--g-ac-deck-1': weather.condition === 'rain' || weather.condition === 'storm' ? '#7D634C' : isNight ? '#694C36' : '#B48358',
+    '--g-ac-deck-2': weather.condition === 'rain' || weather.condition === 'storm' ? '#523F32' : isNight ? '#3E2D21' : '#8B603F',
+    '--g-ac-pine-0': weather.condition === 'rain' || weather.condition === 'storm' ? '#3E5F4E' : isNight ? '#243C38' : weather.condition === 'snow' ? '#587A80' : '#4A735A',
+    '--g-ac-pine-1': weather.condition === 'rain' || weather.condition === 'storm' ? '#20362F' : isNight ? '#122221' : weather.condition === 'snow' ? '#324C54' : '#264036',
+    '--g-ac-chalet-0': isNight ? '#4F3626' : weather.condition === 'rain' || weather.condition === 'storm' ? '#6E4E37' : '#875B3D',
+    '--g-ac-chalet-1': isNight ? '#302018' : weather.condition === 'rain' || weather.condition === 'storm' ? '#493326' : '#5D3D29'
   };
 
   return {

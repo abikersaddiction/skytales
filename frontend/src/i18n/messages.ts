@@ -259,15 +259,18 @@ export const SEASON_LABELS: Record<Locale, Record<Season, string>> = {
 export const BACKDROP_NAMES: Record<Locale, Record<string, string>> = {
   en: {
     'city-rooftops': 'City Rooftops',
-    'nordic-meadow': 'Swedish Lake & Cabin'
+    'nordic-meadow': 'Swedish Lake & Cabin',
+    'alpine-cafe': 'Alpine Café Terrace'
   },
   da: {
     'city-rooftops': 'Byens tage',
-    'nordic-meadow': 'Svensk sø og hytte'
+    'nordic-meadow': 'Svensk sø og hytte',
+    'alpine-cafe': 'Alpecaféens terrasse'
   },
   de: {
     'city-rooftops': 'Dächer der Stadt',
-    'nordic-meadow': 'Schwedischer See & Hütte'
+    'nordic-meadow': 'Schwedischer See & Hütte',
+    'alpine-cafe': 'Alpencafé-Terrasse'
   }
 };
 
@@ -279,7 +282,10 @@ export const ACTIVITY_NAMES: Record<Locale, Record<string, string>> = {
     'snowy-window-scarf': 'Snowy Day & Cozy Scarf',
     'lake-campfire': 'Lakeside Campfire',
     'lake-rain-shelter': 'Rainy Timber Shelter',
-    'lake-winter-campfire': 'Winter Snow Campfire'
+    'lake-winter-campfire': 'Winter Snow Campfire',
+    'alpine-morning-ski': 'Morning Ski Coffee',
+    'alpine-winter-snow': 'Snowy Alpine Cocoa',
+    'alpine-rain-umbrella': 'Rainy Terrace Umbrella'
   },
   da: {
     'lofi-desk-coding': 'Lo-Fi kodning ved skrivebordet',
@@ -288,7 +294,10 @@ export const ACTIVITY_NAMES: Record<Locale, Record<string, string>> = {
     'snowy-window-scarf': 'Snedag og varmt halstørklæde',
     'lake-campfire': 'Lejrbål ved søen',
     'lake-rain-shelter': 'Shelter i regnvejr',
-    'lake-winter-campfire': 'Vinterbål i sneen'
+    'lake-winter-campfire': 'Vinterbål i sneen',
+    'alpine-morning-ski': 'Morgenkaffe før ski',
+    'alpine-winter-snow': 'Varm kakao i alpesne',
+    'alpine-rain-umbrella': 'Parasol i regnvejr'
   },
   de: {
     'lofi-desk-coding': 'Lo-Fi-Coding am Schreibtisch',
@@ -297,6 +306,9 @@ export const ACTIVITY_NAMES: Record<Locale, Record<string, string>> = {
     'snowy-window-scarf': 'Schneetag & warmer Schal',
     'lake-campfire': 'Lagerfeuer am See',
     'lake-rain-shelter': 'Holzunterstand im Regen',
-    'lake-winter-campfire': 'Winterfeuer im Schnee'
+    'lake-winter-campfire': 'Winterfeuer im Schnee',
+    'alpine-morning-ski': 'Morgenkaffee vor dem Skifahren',
+    'alpine-winter-snow': 'Kakao im Alpenschnee',
+    'alpine-rain-umbrella': 'Regenschirm auf der Terrasse'
   }
 };

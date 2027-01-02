@@ -108,6 +108,10 @@ function syncDynamicSvgElements() {
 
   // Apply dynamic opacity to emissive #lights groups and sunbeams inside injected SVGs
   stage.querySelectorAll<SVGElement>('#lights, [data-lights]').forEach((el) => {
+    if (el.dataset.lights === 'byte-led') {
+      el.style.opacity = '1';
+      return;
+    }
     const baseScale =
       el.dataset.lights === 'lamp-cone'
         ? 0.58
@@ -120,10 +124,22 @@ function syncDynamicSvgElements() {
     el.style.transition = 'opacity 0.4s ease';
   });
 
-  // Toggle winter snow overlays inside the Swedish Lake backdrop without swapping backdrop assets
-  const isWinter = props.weather.condition === 'snow' || props.activity?.id === 'lake-winter-campfire';
+  // Toggle winter snow overlays inside Swedish Lake and Alpine Café backdrops without swapping assets
+  const isWinter =
+    props.weather.condition === 'snow' ||
+    props.activity?.id === 'lake-winter-campfire' ||
+    props.activity?.id === 'alpine-winter-snow';
   stage.querySelectorAll<SVGElement>('[data-snow-cap]').forEach((el) => {
     el.setAttribute('opacity', isWinter ? '1' : '0');
+  });
+
+  // Light morning snow dusting stays visible in dry/clear/dusk/night moods and hides in rain/storm
+  const isRainy =
+    props.weather.condition === 'rain' ||
+    props.weather.condition === 'storm' ||
+    props.activity?.id === 'alpine-rain-umbrella';
+  stage.querySelectorAll<SVGElement>('[data-dry-snow]').forEach((el) => {
+    el.setAttribute('opacity', isRainy || isWinter ? '0' : '1');
   });
 
   const lakeSunReflect = stage.querySelector<SVGElement>('#lake-sun-reflect');
@@ -228,6 +244,15 @@ function syncDynamicSvgElements() {
         happy: 'M 922,626 Q 960,656 998,626'
       };
       mouth.setAttribute('d', meadowMouths[light.expression] ?? baseD);
+    } else if (baseD.includes('842,')) {
+      const alpineMouths: Record<string, string> = {
+        sleepy: 'M 822,624 Q 842,632 864,622',
+        calm: 'M 820,624 Q 842,636 866,622',
+        excited: 'M 816,622 Q 842,648 870,618',
+        surprised: 'M 832,626 Q 842,614 854,624 Q 842,638 832,626',
+        happy: 'M 818,624 Q 842,642 868,620'
+      };
+      mouth.setAttribute('d', alpineMouths[light.expression] ?? baseD);
     } else {
       mouth.setAttribute('d', baseD);
     }
